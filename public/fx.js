@@ -15,7 +15,7 @@ export function initSplash() {
     setTimeout(() => splash.remove(), 520)
   }
   splash.addEventListener('click', finish, { once: true })
-  setTimeout(finish, 1350)
+  setTimeout(finish, 2300)
 }
 
 export function initSnow() {
