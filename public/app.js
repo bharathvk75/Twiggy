@@ -757,6 +757,23 @@ async function orders() {
       }
     } catch { log.append(node('p', 'Could not load safety log.', 'small')) }
   }
+  const storage = $('#storage-check')
+  if (storage) {
+    storage.replaceChildren()
+    try {
+      const info = await api('/storage')
+      const modeText = info.mode === 'persistent'
+        ? 'Persistent disk'
+        : info.mode === 'ephemeral'
+          ? 'Ephemeral (/tmp — resets on server sleep)'
+          : 'In-memory'
+      storage.append(
+        group('audit-row', node('span', 'Engine', 'audit-event'), node('span', info.engine + ' · ' + modeText, 'audit-detail')),
+        group('audit-row', node('span', 'Catalog', 'audit-event'), node('span', `${info.catalog.restaurants} restaurants · ${info.catalog.dishes} dishes · ${info.catalog.intents} intents`, 'audit-detail')),
+        group('audit-row', node('span', 'Your data', 'audit-event'), node('span', `${info.account.orders} orders · ${info.account.cartLines} cart items · ${info.account.auditEvents} audit events`, 'audit-detail'))
+      )
+    } catch { storage.append(node('p', 'Could not load storage status.', 'small')) }
+  }
   const status = $('#updates')
   status.textContent = 'Simulated deliveries. Refresh for updates.'
   if (!$('#orders').hidden) watchOrders()

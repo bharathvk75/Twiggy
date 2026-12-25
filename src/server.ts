@@ -137,6 +137,26 @@ export function start(port=0,path=':memory:',host='127.0.0.1',origin?:string,tru
     const {user}=auth.current(db,res.locals.token)
     res.json({events:listAudit(db,user)})
   })
+  app.get('/api/storage',(_req,res)=>{
+    const {user}=auth.current(db,res.locals.token)
+    const count=(sql:string,...args:string[])=>Number((db.prepare(sql).get(...args) as {c:number}|undefined)?.c??0)
+    res.json({
+      engine:'SQLite (node:sqlite)',
+      mode:path===':memory:'?'in-memory':path.startsWith('/tmp')?'ephemeral':'persistent',
+      catalog:{
+        restaurants:count('SELECT COUNT(*) AS c FROM restaurants'),
+        dishes:count('SELECT COUNT(*) AS c FROM dishes'),
+        intents:count('SELECT COUNT(*) AS c FROM intents'),
+      },
+      account:{
+        orders:count('SELECT COUNT(*) AS c FROM orders WHERE owner=?',user),
+        cartLines:count('SELECT COUNT(*) AS c FROM lines WHERE owner=?',user),
+        approvals:count('SELECT COUNT(*) AS c FROM approvals WHERE owner=?',user),
+        auditEvents:count('SELECT COUNT(*) AS c FROM audit_events WHERE owner=?',user),
+        rescueProposals:count('SELECT COUNT(*) AS c FROM proposals WHERE owner=?',user),
+      },
+    })
+  })
   app.get('/api/suggestions',(_req,res)=>{
     const {profile}=auth.current(db,res.locals.token)
     const istHour=Number(new Intl.DateTimeFormat('en-GB',{hour:'2-digit',hour12:false,timeZone:'Asia/Kolkata'}).format(new Date()))

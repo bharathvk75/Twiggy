@@ -16,7 +16,8 @@
     "smoke": "node scripts/smoke.ts",
     "inspector": "node scripts/inspector.ts",
     "eval": "node scripts/eval.ts",
-    "client": "node scripts/client.ts"
+    "client": "node scripts/client.ts",
+    "db:check": "node scripts/db-check.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.3",
