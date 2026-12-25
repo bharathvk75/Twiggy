@@ -552,6 +552,14 @@ function ensureVoiceBars() {
   return wrap ? [...wrap.children] : []
 }
 
+function setMicState(state) {
+  const btn = $('#voice-in')
+  if (!btn) return
+  btn.dataset.state = state
+  btn.setAttribute('aria-label', state === 'listening' ? 'Stop recording' : 'Speak order')
+  btn.title = state === 'listening' ? 'Stop recording' : 'Voice input'
+}
+
 function setVoiceStage(mode, label, sub, stream) {
   const stage = $('#voice-stage')
   if (!stage) return
@@ -559,7 +567,7 @@ function setVoiceStage(mode, label, sub, stream) {
   stage.dataset.mode = mode
   $('#voice-label').textContent = label
   $('#voice-sub').textContent = sub
-  $('#voice-in').dataset.active = mode === 'listening' ? 'true' : 'false'
+  setMicState(mode === 'listening' ? 'listening' : 'idle')
   const bars = ensureVoiceBars()
   cancelAnimationFrame(voiceFrame)
   clearInterval(voiceTimer)
@@ -625,12 +633,12 @@ function hideVoiceStage() {
   if (voiceAudioCtx) { voiceAudioCtx.close().catch(() => {}); voiceAudioCtx = null }
   const stage = $('#voice-stage')
   if (stage) stage.hidden = true
-  $('#voice-in').dataset.active = 'false'
+  setMicState('idle')
 }
 
 bind('#voice-stop', () => {
   if (localRecorder) { try { localRecorder.stop() } catch {} return }
-  if (activeRec) { try { activeRec.stop() } catch {} activeRec = null; $('#voice-in').textContent = 'Mic'; hideVoiceStage(); return }
+  if (activeRec) { try { activeRec.stop() } catch {} activeRec = null; setMicState('idle'); hideVoiceStage(); return }
   try { window.speechSynthesis?.cancel() } catch {}
   hideVoiceStage()
 })
@@ -707,7 +715,7 @@ async function startLocalVoice() {
     clearTimeout(finishTimer)
     localRecorder = null
     for (const track of stream.getTracks()) track.stop()
-    $('#voice-in').textContent = 'Mic'
+    setMicState('idle')
     $('#voice-in').disabled = true
     setVoiceStage('processing', 'Transcribing', 'Processing your voice locally')
     try {
@@ -733,11 +741,11 @@ async function startLocalVoice() {
       $('#notice').textContent = 'Local voice model failed (' + (err?.message || 'network/WASM blocked') + '). Type your order instead.'
     } finally {
       $('#voice-in').disabled = false
-      $('#voice-in').textContent = 'Mic'
+      setMicState('idle')
     }
   }
   $('#notice').textContent = ''
-  $('#voice-in').textContent = 'Stop'
+  setMicState('listening')
   setVoiceStage('listening', 'Listening', 'Speak now, then tap Stop', stream)
   messageInput.focus()
   recorder.start(250)
@@ -755,7 +763,7 @@ bind('#voice-in', async () => {
   if (activeRec) {
     try { activeRec.stop() } catch {}
     activeRec = null
-    $('#voice-in').textContent = 'Mic'
+    setMicState('idle')
     hideVoiceStage()
     return
   }
@@ -774,7 +782,7 @@ bind('#voice-in', async () => {
   rec.interimResults = true
   rec.maxAlternatives = 1
   $('#notice').textContent = ''
-  $('#voice-in').textContent = 'Listening…'
+  setMicState('listening')
   setVoiceStage('listening', 'Listening…', 'Speak your order clearly', micStream)
   messageInput.focus()
   let finalTranscript = ''
@@ -823,13 +831,13 @@ bind('#voice-in', async () => {
       activeRec = null
       if (!localRecorder) hideVoiceStage()
     }
-    if (!localRecorder) $('#voice-in').textContent = 'Mic'
+    if (!localRecorder) setMicState('idle')
   }
   try { rec.start() } catch {
     if (micStream) { for (const t of micStream.getTracks()) t.stop(); micStream = null }
     activeRec = null
     hideVoiceStage()
-    $('#voice-in').textContent = 'Mic'
+    setMicState('idle')
   }
 })
 
