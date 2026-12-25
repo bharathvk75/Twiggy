@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Twiggy Chaccy · Genie</title>
+  <meta name="theme-color" content="#123b30">
+  <link rel="icon" href="/mark.svg">
+  <link rel="stylesheet" href="/app.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header>
+    <div class="brand"><img src="/mark.svg" width="44" height="44" alt="">Twiggy <span>Chaccy</span></div>
+    <nav aria-label="Main" hidden>
+      <button data-page="chat" aria-current="page">Ask Genie</button>
+      <button data-page="explore">Explore</button>
+      <button data-page="orders">Orders</button>
+      <button data-page="basket" id="cart-tab">Cart</button>
+    </nav>
+    <button id="account" hidden>Profile</button>
+    <span id="sandbox">Order simulator</span>
+  </header>
+  <p id="notice" role="alert"></p>
+  <p id="loading" role="status">Opening Twiggy…</p>
+  <main>
+    <section id="welcome" hidden>
+      <div class="hero">
+        <div class="eyebrow">Meet Genie</div>
+        <h1>What’s for <em>dinner?</em></h1>
+        <p>Find a meal that fits your diet, budget and delivery time. You’ll see the cart before you decide.</p>
+        <img src="/dosa.svg" width="470" height="310" alt="Illustrated dosa with chutney and sambar">
+      </div>
+      <div class="auth">
+        <h2 id="auth-title">Sign in</h2>
+        <p id="auth-note">Pick up where you left off.</p>
+        <form id="credentials" method="post">
+          <label>Email<input name="email" type="email" maxlength="254" autocomplete="email" required></label>
+          <label>Password<input name="password" type="password" minlength="10" maxlength="128" autocomplete="current-password" required></label>
+          <div id="signup-fields"></div>
+          <button id="login" class="primary">Sign in</button>
+        </form>
+        <button class="link" id="switch">New here? Create an account</button>
+        <div class="divider">or</div>
+        <button id="demo" class="lime">Try a demo <span aria-hidden="true">↗</span></button>
+        <p class="small">Fresh Bengaluru account · Vegetarian · ₹1,000 budget. Demo access ends when you sign out.</p>
+      </div>
+    </section>
+    <div id="desk" hidden>
+      <div id="workspace">
+        <section id="chat" aria-label="Ask Genie">
+          <div id="conversation">
+            <div id="intro">
+              <div class="hero">
+                <div class="eyebrow" id="location"></div>
+                <h1>What sounds <em>good today?</em></h1>
+                <img src="/dosa.svg" width="470" height="310" alt="">
+              </div>
+              <p class="intro-copy">Ask Genie for a meal or browse local menus. Orders are simulated.</p>
+              <div class="choices" id="prompts"></div>
+            </div>
+            <div id="messages" role="log" aria-label="Conversation" aria-live="polite"></div>
+          </div>
+          <form id="composer">
+            <label for="message" class="visually-hidden">Message Genie</label>
+            <input id="message" autocomplete="off" placeholder="Ask Genie for a meal…" maxlength="500" required>
+            <button class="primary" aria-label="Send message">Send ↑</button>
+          </form>
+          <p class="small" id="tip">Try “make it two” or “swap D0001 for D0003” after adding a dish.</p>
+        </section>
+        <section id="explore" hidden>
+          <h1>Explore menus</h1>
+          <p id="scope"></p>
+          <form id="search">
+            <div class="row">
+              <label>Dish or restaurant<input name="query" type="search" placeholder="Search menus" maxlength="80"></label>
+              <label>Cuisine<select name="cuisine">
+                <option value="">All cuisines</option><option>Biryani</option><option>Chinese</option><option>Desserts</option>
+                <option>Healthy</option><option>North Indian</option><option>Seafood</option><option>South Indian</option><option>Street Food</option>
+              </select></label>
+            </div>
+            <details>
+              <summary>More filters</summary>
+              <div class="row">
+                <label>Max price (₹)<input type="number" name="max_price" min="1" max="100000"></label>
+                <label>Min rating<input type="number" name="min_rating" min="1" max="5" step="0.1"></label>
+                <label>Max ETA (min)<input type="number" name="max_eta_minutes" min="1" max="300"></label>
+              </div>
+              <label class="check"><input type="checkbox" name="veg"> Vegetarian only</label>
+            </details>
+            <button class="primary">Search</button>
+          </form>
+          <div id="results" aria-live="polite"></div>
+        </section>
+        <section id="orders" hidden>
+          <div class="between"><h1>Orders</h1><button id="refresh">Refresh</button></div>
+          <p>Simulated deliveries. Refresh to check their status.</p>
+          <div id="history" aria-live="polite"></div>
+        </section>
+      </div>
+      <aside id="basket" aria-label="Your cart">
+        <div class="panel">
+          <div class="between"><h2>Your cart</h2><span class="badge" id="count"></span></div>
+          <div id="cart" aria-live="polite"></div>
+          <button id="preview" class="primary" disabled>Review order →</button>
+          <p class="small">Nothing is placed until you confirm with Genie.</p>
+        </div>
+        <div class="panel">
+          <div class="between"><h3>Delivery profile</h3><button class="link" id="edit">Edit</button></div>
+          <div id="preferences"></div>
+        </div>
+      </aside>
+    </div>
+  </main>
+  <dialog id="profile-modal" aria-labelledby="profile-title">
+    <div class="between"><h2 id="profile-title">Delivery profile</h2><button id="close">Close</button></div>
+    <form id="settings" method="post">
+      <div id="profile-fields"></div>
+      <p role="alert" id="settings-error"></p>
+      <button class="primary">Save profile</button>
+    </form>
+    <button class="link" id="logout">Sign out</button>
+  </dialog>
+  <template id="fields">
+    <div class="row">
+      <label>City<select name="city"><option>Bengaluru</option><option>Chennai</option><option>Delhi</option><option>Hyderabad</option><option>Mumbai</option><option>Pune</option></select></label>
+      <label>Diet<select name="diet"><option value="veg">Vegetarian</option><option value="jain">Jain</option><option value="eggetarian">Eggetarian</option><option value="nonveg">Non-vegetarian</option></select></label>
+    </div>
+    <label>Delivery address<input name="address" minlength="3" maxlength="180" autocomplete="street-address" required placeholder="Street, neighbourhood"></label>
+    <details>
+      <summary>Coordinates for ETA</summary>
+      <p class="small">Leave both blank for city centre estimates. Enter both for a more precise location.</p>
+      <div class="row">
+        <label>Latitude<input name="lat" type="number" min="-90" max="90" step="any"></label>
+        <label>Longitude<input name="lng" type="number" min="-180" max="180" step="any"></label>
+      </div>
+    </details>
+    <label>Budget per order (₹)<input name="budget" type="number" min="1" max="100000" value="1000" required></label>
+    <fieldset><legend>Allergens to avoid</legend><div class="allergens"></div></fieldset>
+  </template>
+</body>
+</html>

@@ -1,0 +1,379 @@
+import { $, node, button, group, money, allergenName, mountFields, profileInput, receipt } from './ui.js'
+
+const app = { profile: null, cart: null, signup: false, busy: false, confirmationId: null }
+const modal = $('#profile-modal')
+const messageInput = $('#message')
+const chatId = crypto.randomUUID()
+const mobile = matchMedia('(max-width: 880px)')
+const dietNames = { veg: 'Vegetarian', jain: 'Jain', eggetarian: 'Eggetarian', nonveg: 'Non-vegetarian' }
+
+async function api(path, body, method = body ? 'POST' : 'GET') {
+  const headers = body ? { 'Content-Type': 'application/json' } : {}
+  if (path === '/chat') headers['X-Genie-Chat'] = chatId
+  const res = await fetch('/api' + path, {
+    method, headers, credentials: 'same-origin', signal: AbortSignal.timeout(30000),
+    body: body ? JSON.stringify(body) : undefined
+  })
+  const payload = res.status === 204 ? {} : await res.json()
+  if (res.ok) return payload
+  if (res.status === 401 && app.profile) signOut()
+  const err = new Error(payload.error?.message || 'Please try again.')
+  err.status = res.status
+  throw err
+}
+const tool = (name, args = {}) => api('/tools/' + name, args)
+
+// Serialize mutations and never retry a checkout after an unknown result.
+async function perform(label, action) {
+  if (app.busy) return
+  app.busy = true
+  $('#notice').textContent = ''
+  $('#settings-error').textContent = ''
+  $('#loading').hidden = false
+  $('#loading').textContent = label
+  $('main').setAttribute('aria-busy', 'true')
+  try {
+    await action()
+  } catch (error) {
+    const target = $(modal.open ? '#settings-error' : '#notice')
+    target.textContent = error.status ? error.message : 'Connection interrupted. Check your cart and orders before trying again.'
+  } finally {
+    app.busy = false
+    $('#loading').hidden = true
+    $('main').removeAttribute('aria-busy')
+  }
+}
+const bind = (selector, fn) => { $(selector).onclick = fn }
+function submit(selector, fn) {
+  $(selector).onsubmit = event => {
+    event.preventDefault()
+    if (!app.busy) fn(event.currentTarget)
+  }
+}
+bind('#notice', () => { $('#notice').textContent = '' })
+
+function switchAuth(signup) {
+  app.signup = signup
+  $('#auth-title').textContent = $('#login').textContent = signup ? 'Create account' : 'Sign in'
+  $('#auth-note').textContent = signup ? 'Use at least 10 characters for your password.' : 'Pick up where you left off.'
+  $('#switch').textContent = signup ? 'Have an account? Sign in' : 'New here? Create an account'
+  $('#credentials').elements.password.autocomplete = signup ? 'new-password' : 'current-password'
+  $('#signup-fields').replaceChildren()
+  if (signup) mountFields($('#signup-fields'))
+}
+function signOut() {
+  modal.close()
+  clearConfirmation()
+  app.profile = app.cart = null
+  $('#desk').hidden = $('nav').hidden = $('#account').hidden = true
+  $('#welcome').hidden = $('#sandbox').hidden = false
+  for (const id of ['messages','cart','history','results','preferences','profile-fields','prompts']) {
+    $('#' + id).replaceChildren()
+  }
+  $('#intro').hidden = false
+  for (const form of document.forms) form.reset()
+  switchAuth(false)
+}
+async function enter(profile) {
+  app.profile = profile
+  $('#credentials').reset()
+  $('#desk').hidden = $('nav').hidden = $('#account').hidden = false
+  $('#welcome').hidden = $('#sandbox').hidden = true
+  $('#account').textContent = profile.city + ' · Profile'
+  $('#scope').textContent = 'Open restaurants with matching dishes in ' + profile.city + '.'
+  $('#location').textContent = 'Genie · ' + profile.city
+  $('#preferences').replaceChildren(
+    node('p', profile.address + ', ' + profile.city),
+    node('p', dietNames[profile.diet] + ' · ' + money(profile.budget) + ' limit'),
+    node('p', profile.allergens.length ? 'Avoid ' + profile.allergens.map(allergenName).join(', ') : 'No allergens selected')
+  )
+  const prompts = ['Something spicy under 300', 'A dessert under 150']
+  if (profile.city === 'Bengaluru') prompts.unshift('Add D0001')
+  else prompts.unshift('Show options for lunch')
+  $('#prompts').replaceChildren(...prompts.map(prompt => button(prompt, () => send(prompt))))
+  $('#results').replaceChildren()
+  $('#intro').hidden = $('#messages').childElementCount > 0
+  showPage('chat')
+  await loadCart()
+}
+submit('#credentials', form => perform(app.signup ? 'Creating account…' : 'Signing in…', async () => {
+  const data = new FormData(form)
+  const credentials = { email: data.get('email').trim(), password: data.get('password') }
+  const response = app.signup
+    ? await api('/signup', { ...credentials, ...profileInput(data) })
+    : await api('/login', credentials)
+  await enter(response.profile)
+}))
+bind('#switch', () => { if (!app.busy) switchAuth(!app.signup) })
+bind('#demo', () => perform('Preparing your demo…', async () => {
+  const response = await api('/signup', {
+    email: 'demo-' + crypto.randomUUID() + '@example.com', password: crypto.randomUUID(),
+    city: 'Bengaluru', address: 'City centre', diet: 'veg', allergens: [], budget: 1000
+  })
+  await enter(response.profile)
+}))
+bind('#logout', () => perform('Signing out…', async () => {
+  await api('/logout', {})
+  signOut()
+}))
+function editProfile() {
+  if (app.busy) return
+  mountFields($('#profile-fields'), app.profile)
+  $('#settings-error').textContent = ''
+  modal.showModal()
+}
+bind('#edit', editProfile)
+bind('#account', editProfile)
+bind('#close', () => modal.close())
+submit('#settings', form => perform('Updating your profile…', async () => {
+  const profile = await api('/profile', profileInput(new FormData(form)), 'PUT')
+  modal.close()
+  clearConfirmation()
+  $('#messages').replaceChildren()
+  await enter(profile)
+}))
+
+function showPage(page) {
+  if (page === 'basket' && !mobile.matches) page = 'chat'
+  for (const tab of document.querySelectorAll('[data-page]')) {
+    if (tab.dataset.page === page) tab.setAttribute('aria-current', 'page')
+    else tab.removeAttribute('aria-current')
+  }
+  $('#desk').classList.toggle('show-cart', page === 'basket')
+  for (const name of ['chat','orders','explore']) $('#' + name).hidden = page !== name
+  window.scrollTo(0, 0)
+  if (page === 'chat') bottom()
+}
+function navigate(page) {
+  return perform('Loading…', async () => {
+    showPage(page)
+    if (page === 'explore') await search()
+    if (page === 'orders') await orders()
+    if (page === 'basket' || page === 'chat') await loadCart()
+  })
+}
+for (const tab of document.querySelectorAll('[data-page]')) tab.onclick = () => navigate(tab.dataset.page)
+mobile.onchange = () => {
+  if (!mobile.matches && $('#desk').classList.contains('show-cart')) showPage('chat')
+}
+
+function clearConfirmation() {
+  app.confirmationId = null
+  $('#consent')?.remove()
+}
+function renderCart(cart) {
+  if (app.cart?.version !== cart.version) clearConfirmation()
+  app.cart = cart
+  const count = cart.items.reduce((n, line) => n + line.quantity, 0)
+  $('#count').textContent = count + (count === 1 ? ' item' : ' items')
+  $('#cart-tab').textContent = count ? 'Cart · ' + count : 'Cart'
+  $('#preview').disabled = !count || cart.issues.length > 0
+  const content = $('#cart')
+  content.replaceChildren()
+  if (!count) {
+    const icon = node('img')
+    icon.src = '/mark.svg'
+    icon.alt = ''
+    icon.width = icon.height = 46
+    content.append(group('empty', icon, node('strong', 'Your cart is empty'),
+      node('p', 'Ask Genie or choose a dish from a menu.', 'small'),
+      button('Explore menus', () => navigate('explore'), 'link')))
+    return
+  }
+  for (const item of cart.items) {
+    const change = quantity => edit({dish_id: item.id, mode: 'set', quantity})
+    const minus = button('−', () => change(item.quantity - 1))
+    const plus = button('+', () => change(item.quantity + 1))
+    minus.setAttribute('aria-label', 'Decrease ' + item.name)
+    plus.setAttribute('aria-label', 'Increase ' + item.name)
+    plus.disabled = item.quantity >= 50
+    content.append(group('item', node('strong', item.name), node('p', item.id + ' · ' + money(item.price) + ' each', 'small'),
+      group('between', group('between', minus, node('strong', String(item.quantity)), plus),
+        node('strong', money(item.price * item.quantity))),
+      button('Remove ' + item.id, () => change(0), 'link')))
+  }
+  content.append(group('between total', node('strong', 'Total'), node('strong', money(cart.total))),
+    node('p', cart.eta_minutes + ' min estimated · ' + cart.items[0].restaurant_id, 'small'))
+  for (const issue of cart.issues) content.append(node('p', issue, 'issue'))
+}
+async function loadCart() {
+  try {
+    renderCart((await tool('view_cart')).cart)
+  } catch (err) {
+    app.cart = null
+    clearConfirmation()
+    $('#count').textContent = 'Unavailable'
+    $('#preview').disabled = true
+    $('#cart').replaceChildren(button('Retry cart', () => perform('Loading…', loadCart)))
+    throw err
+  }
+}
+function edit(change) {
+  return perform('Updating cart…', async () => {
+    clearConfirmation()
+    if (!app.cart) await loadCart()
+    try {
+      const next = await tool('add_to_cart', {...change, expected_version:app.cart.version})
+      renderCart(next.cart)
+      if (mobile.matches) showPage('basket')
+    } catch (err) {
+      if (app.profile) await loadCart()
+      throw err
+    }
+  })
+}
+bind('#preview', () => send('preview my cart'))
+
+function bottom() {
+  $('#conversation').scrollTop = $('#conversation').scrollHeight
+}
+function bubble(text, user = false) {
+  const block = group(user ? 'message user' : 'message')
+  if (!user) block.append(node('strong', 'Genie', 'tag'))
+  block.append(node('p', text))
+  $('#messages').append(block)
+  return block
+}
+function renderReply(reply) {
+  const block = bubble(reply.text)
+  if (reply.cart) renderCart(reply.cart)
+  if (reply.options) {
+    for (const dish of reply.options) {
+      block.append(button('Add ' + dish.id + ' · ' + dish.name + ' · ' + money(dish.price),
+        () => send('Add ' + dish.id), 'choice'))
+    }
+  }
+  if (reply.preview && ['preview','confirm_again'].includes(reply.kind)) {
+    app.confirmationId = reply.preview.confirmation_id
+    const title = reply.kind === 'preview' ? 'Yes, confirm' : 'Yes, place order'
+    const actions = group('choices', button(title, () => send('yes'), 'primary'), button('No, stop', () => send('no')))
+    actions.id = 'consent'
+    const expiry = new Date(reply.preview.expires_at).toLocaleTimeString('en-IN')
+    block.append(receipt(reply.preview.cart), node('p', 'Confirm by ' + expiry, 'small'), actions)
+  }
+  if (reply.order) block.append(receipt(reply.order.cart), button('View orders', () => navigate('orders'), 'link'))
+  if (reply.trace?.length) {
+    const trace = node('details')
+    const steps = node('ol')
+    for (const name of reply.trace) steps.append(node('li', name.replaceAll('_',' ')))
+    trace.append(node('summary', 'Tool trace · ' + reply.trace.length), steps)
+    block.append(trace)
+  }
+}
+function send(message) {
+  if (!message.trim()) return
+  return perform('Genie is checking…', async () => {
+    showPage('chat')
+    const payload = {message}
+    if (/^yes[.!?]*$/i.test(message.trim()) && app.confirmationId) {
+      payload.confirmation_id = app.confirmationId
+    }
+    clearConfirmation()
+    $('#intro').hidden = true
+    bubble(message, true)
+    messageInput.value = ''
+    bottom()
+    try {
+      const reply = await api('/chat', payload)
+      renderReply(reply)
+      if (!reply.cart || reply.order) await loadCart()
+    } finally {
+      bottom()
+      if (app.profile) messageInput.focus({preventScroll:true})
+    }
+  })
+}
+submit('#composer', () => send(messageInput.value.trim()))
+
+async function search() {
+  const args = {}
+  for (const [key, value] of new FormData($('#search'))) {
+    if (value.trim()) args[key] = key === 'veg' ? true : ['query','cuisine'].includes(key) ? value.trim() : Number(value)
+  }
+  const results = $('#results')
+  results.replaceChildren()
+  const {restaurants} = await tool('search_restaurants', args)
+  if (!restaurants.length) results.append(node('p', 'No matching open restaurant. Try another dish or filter.'))
+  for (const restaurant of restaurants) {
+    const {name,id,cuisine,rating,min_price,eta_minutes} = restaurant
+    const details = node('p', cuisine + ' · ★ ' + rating + ' · From ' + money(min_price) + ' · From ' + eta_minutes + ' min')
+    results.append(group('card', node('h3', name), details, button('View menu · ' + id,
+      () => perform('Fetching menu…', () => menu(id, args)), 'link')))
+  }
+}
+submit('#search', () => perform('Searching menus…', search))
+
+// Secondary display filter only. The commerce service rechecks every mutation.
+function visible(dish, restaurant, filters) {
+  const query = filters.query?.toLowerCase() ?? ''
+  const profile = app.profile
+  if (![dish.id, dish.name, restaurant.id, restaurant.name].some(s => s.toLowerCase().includes(query))) return false
+  if (dish.allergens.some(a => profile.allergens.includes(a))) return false
+  if (dish.price > Math.min(profile.budget, filters.max_price ?? Infinity)) return false
+  if (dish.eta_minutes > (filters.max_eta_minutes ?? Infinity)) return false
+  if (profile.diet === 'jain' && !dish.jain_friendly) return false
+  if (profile.diet === 'eggetarian' && dish.veg_type === 'nonveg') return false
+  return (!filters.veg && !['jain','veg'].includes(profile.diet)) || dish.veg_type === 'veg'
+}
+async function menu(restaurant_id, filters) {
+  const {restaurant, dishes} = await tool('get_menu', {restaurant_id})
+  const results = $('#results')
+  const back = button('← Restaurants', () => perform('Searching…', search), 'link')
+  results.replaceChildren(group('between', node('h2', restaurant.name), back))
+  back.focus()
+  results.scrollIntoView({block:'start'})
+  if (!restaurant.is_open) {
+    results.append(node('p', 'This restaurant has closed.'))
+    return
+  }
+  const matching = dishes.filter(dish => visible(dish, restaurant, filters))
+  if (!matching.length) results.append(node('p', 'No dishes match your current filters.'))
+  for (const dish of matching) {
+    const add = button('Add ' + dish.id, () => edit({dish_id: dish.id}), 'lime')
+    const labels = [dish.veg_type, dish.jain_friendly ? 'Jain' : '', dish.eta_minutes + ' min',
+      'Spice ' + dish.spice_level + '/5'].filter(Boolean)
+    const allergy = dish.allergens.length ? 'Contains ' + dish.allergens.map(allergenName).join(', ') : 'No listed allergens'
+    results.append(group('card', group('between', node('h3', dish.name), node('strong', money(dish.price))),
+      node('p', labels.join(' · ')), node('p', allergy, 'small'), group('choices', add)))
+  }
+}
+
+function orderCard(order) {
+  const state = order.status.toLowerCase().replaceAll('_', ' ')
+  const card = group('card', node('h3', state[0].toUpperCase() + state.slice(1)),
+    node('p', new Date(order.created_at).toLocaleString('en-IN') + ' · ' + order.order_id, 'small'), receipt(order.cart))
+  function update(action) {
+    return perform('Checking order…', async () => {
+      const result = await tool(action, {order_id: order.order_id})
+      card.replaceWith(orderCard(result.order))
+    })
+  }
+  if (!['CANCELLED','DELIVERED'].includes(order.status)) {
+    const controls = group('choices', button('Track order', () => update('track_order')))
+    if (['PLACED','ACCEPTED'].includes(order.status)) {
+      controls.append(button('Cancel order', () => {
+        controls.replaceChildren(button('Confirm cancellation', () => update('cancel_order'), 'primary'),
+          button('Keep order', () => card.replaceWith(orderCard(order))))
+      }))
+    }
+    card.append(controls)
+  }
+  return card
+}
+async function orders() {
+  const history = $('#history')
+  history.replaceChildren()
+  const response = await api('/orders')
+  if (!response.orders.length) history.append(node('p', 'No orders yet. Your confirmed meals will appear here.'))
+  for (const order of response.orders) history.append(orderCard(order))
+}
+bind('#refresh', () => perform('Refreshing orders…', orders))
+
+perform('Opening Twiggy…', async () => {
+  try {
+    await enter(await api('/profile'))
+  } catch (error) {
+    if (!app.profile) signOut()
+    if (error.status !== 401) throw error
+  }
+})
