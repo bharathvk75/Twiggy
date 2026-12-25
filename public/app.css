@@ -385,6 +385,18 @@ nav button[aria-current] { background: var(--iris); color: #F2ECFF; font-weight:
 #explore::-webkit-scrollbar-thumb, #orders::-webkit-scrollbar-thumb, #basket::-webkit-scrollbar-thumb, #conversation::-webkit-scrollbar-thumb { background: var(--line); border-radius: 9999px; }
 #safety-log-wrap { margin-top: 20px; }
 #safety-log { display: grid; gap: 6px; margin-top: 10px; font-family: var(--font-mono); font-size: 12px; }
+/* 5-Stage Live Order Stepper */
+.stepper { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 14px 0 6px; position: relative; }
+.step { display: grid; justify-items: center; gap: 6px; text-align: center; position: relative; }
+.step::before { content: ""; position: absolute; top: 5px; left: -50%; right: 50%; height: 2px; background: var(--line); z-index: 0; }
+.step:first-child::before { display: none; }
+.step.is-done::before { background: var(--mint); }
+.step-dot { position: relative; z-index: 1; width: 12px; height: 12px; border-radius: 50%; background: var(--surface-high); border: 2px solid var(--line); transition: background 240ms var(--ease-enter), border-color 240ms var(--ease-enter), transform 240ms var(--ease-enter); }
+.step.is-done .step-dot { background: var(--mint); border-color: var(--mint); }
+.step.is-active .step-dot { transform: scale(1.25); box-shadow: 0 0 0 4px var(--mint-bg); }
+.step-label { font-size: 11px; color: var(--muted); font-weight: 500; }
+.step.is-active .step-label { color: var(--mint); font-weight: 600; }
+.stepper-cancelled { color: var(--error); font-size: 13px; font-weight: 600; grid-column: 1 / -1; }
 
 /* Profile Modal */
 dialog { width: min(460px, 94%); max-height: 90dvh; border: 1px solid var(--line); border-radius: 24px; color: var(--ink); background: var(--surface-solid); padding: 24px; box-shadow: var(--shadow); }

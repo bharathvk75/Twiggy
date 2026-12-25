@@ -428,7 +428,7 @@ function renderReply(reply, block) {
     status.dataset.order = reply.order.order_id
     status.dataset.status = reply.order.status
     status.setAttribute('role', 'status')
-    block.append(receipt(reply.order.cart), status, button('View orders', () => navigate('orders'), 'link'))
+    block.append(receipt(reply.order.cart), orderStepper(reply.order.status), status, button('View orders', () => navigate('orders'), 'link'))
     watchOrders()
   }
   if (reply.trace?.length) {
@@ -587,10 +587,29 @@ async function menu(restaurant_id, filters) {
   }
 }
 
+const STAGES = ['PLACED', 'ACCEPTED', 'PREPARING', 'OUT_FOR_DELIVERY', 'DELIVERED']
+const STAGE_LABELS = { PLACED: 'Placed', ACCEPTED: 'Accepted', PREPARING: 'Preparing', OUT_FOR_DELIVERY: 'On the way', DELIVERED: 'Delivered' }
+function orderStepper(status) {
+  const wrap = group('stepper')
+  if (status === 'CANCELLED') {
+    wrap.append(node('p', 'Order cancelled', 'stepper-cancelled'))
+    return wrap
+  }
+  const activeIdx = STAGES.indexOf(status)
+  STAGES.forEach((stage, idx) => {
+    const step = group('step' + (idx <= activeIdx ? ' is-done' : '') + (idx === activeIdx ? ' is-active' : ''))
+    step.append(node('span', null, 'step-dot'), node('span', STAGE_LABELS[stage], 'step-label'))
+    wrap.append(step)
+  })
+  return wrap
+}
 function orderCard(order) {
   const state = order.status.toLowerCase().replaceAll('_', ' ')
-  const card = group('card', node('h3', state[0].toUpperCase() + state.slice(1)),
-    node('p', new Date(order.created_at).toLocaleString('en-IN') + ' · ' + order.order_id, 'small'), receipt(order.cart))
+  const card = group('card order-card', group('between', node('h3', state[0].toUpperCase() + state.slice(1)),
+    node('span', money(order.cart.total), 'badge')),
+    node('p', new Date(order.created_at).toLocaleString('en-IN') + ' · ' + order.order_id, 'small'),
+    orderStepper(order.status),
+    receipt(order.cart))
   card.dataset.order = order.order_id
   card.dataset.status = order.status
   function update(action) {
