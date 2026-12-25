@@ -725,7 +725,7 @@ async function startLocalVoice() {
         $('#notice').textContent = 'No speech heard. Tap Mic, speak clearly, then tap Stop.'
         return
       }
-      const result = await pipe(audio, { chunk_length_s: 30, stride_length_s: 5, language: 'english', task: 'transcribe' })
+      const result = await pipe(audio, { chunk_length_s: 30, stride_length_s: 5 })
       const spoken = String(result?.text || '').replace(/\[.*?\]/g, '').trim()
       hideVoiceStage()
       if (!spoken) {
