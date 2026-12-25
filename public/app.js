@@ -498,18 +498,12 @@ function send(message) {
     }
   })
 }
-submit('#composer', () => send(messageInput.value.trim()))
-bind('#voice-out', () => {
-  app.speakReplies = !app.speakReplies
-  $('#voice-out').setAttribute('aria-pressed', String(app.speakReplies))
-  $('#voice-out').textContent = app.speakReplies ? 'Voice on' : 'Voice'
-  if (!app.speakReplies && 'speechSynthesis' in window) window.speechSynthesis.cancel()
-})
+submit('#composer', () => { app.speakReplies = false; send(messageInput.value.trim()) })
 const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition
 let activeRec = null
 bind('#voice-in', async () => {
   if (!SpeechRecognitionAPI) {
-    $('#notice').textContent = 'Voice input is not supported in this browser. Type your order instead.'
+    $('#notice').textContent = 'Voice input is not supported in this browser. Use Google Chrome or type your order.'
     return
   }
   if (activeRec) {
@@ -530,15 +524,27 @@ bind('#voice-in', async () => {
   const rec = new SpeechRecognitionAPI()
   activeRec = rec
   rec.lang = 'en-IN'
-  rec.interimResults = false
+  rec.interimResults = true
   rec.maxAlternatives = 1
   $('#notice').textContent = ''
   $('#voice-in').textContent = 'Listening…'
+  messageInput.focus()
+  let finalTranscript = ''
   rec.onresult = event => {
-    const text = event.results?.[0]?.[0]?.transcript?.trim()
-    if (text) {
-      messageInput.value = text
-      send(text)
+    let interim = ''
+    for (let i = event.resultIndex; i < event.results.length; i++) {
+      const chunk = event.results[i][0]?.transcript || ''
+      if (event.results[i].isFinal) finalTranscript += chunk + ' '
+      else interim += chunk
+    }
+    const live = (finalTranscript + interim).trim()
+    if (live) messageInput.value = live
+    if (finalTranscript.trim()) {
+      const spoken = finalTranscript.trim()
+      finalTranscript = ''
+      app.speakReplies = true
+      try { rec.stop() } catch {}
+      send(spoken)
     }
   }
   rec.onerror = event => {
