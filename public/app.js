@@ -927,11 +927,11 @@ async function search() {
       node('span', '★ ' + rating, 'cover-pill left'),
       node('span', eta_minutes + ' min', 'cover-pill right'))
     const meta = group('meta-pills',
-      node('span', cuisine, 'meta-chip'),
-      node('span', 'From ' + money(min_price), 'meta-chip mono'))
+      node('span', cuisine, 'meta-chip'))
     const linkBtn = button('View menu · ' + id, openMenu, 'card-cta')
     linkBtn.onclick = event => { event.stopPropagation(); openMenu() }
-    const info = group('card-body', node('h3', name), meta, linkBtn)
+    const foot = group('card-foot', node('strong', 'From ' + money(min_price), 'mono'), linkBtn)
+    const info = group('card-body', node('h3', name), meta, foot)
     const card = group('card media-card is-clickable', cover, info)
     card.onclick = openMenu
     results.append(card)
@@ -975,8 +975,8 @@ async function menu(restaurant_id, filters) {
       ...(dish.rating ? [node('span', '★ ' + dish.rating, 'meta-chip')] : []),
       node('span', dish.allergens.length ? 'Contains ' + dish.allergens.map(allergenName).join(', ') : 'Allergen-free',
         dish.allergens.length ? 'meta-chip warn' : 'meta-chip safe'))
-    const info = group('card-body', group('between', node('h3', dish.name), node('strong', money(dish.price))),
-      meta, add)
+    const foot = group('card-foot', node('strong', money(dish.price), 'mono'), add)
+    const info = group('card-body', node('h3', dish.name), meta, foot)
     results.append(group('card media-card', cover, info))
   }
 }
