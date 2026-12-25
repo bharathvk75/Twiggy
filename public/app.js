@@ -483,6 +483,24 @@ bind('#voice-in', () => {
   try { rec.start() } catch { $('#voice-in').textContent = 'Mic' }
 })
 
+const cuisineArt = {
+  'South Indian': '/art/south-indian.svg',
+  'North Indian': '/art/north-indian.svg',
+  Chinese: '/art/chinese.svg',
+  Biryani: '/art/biryani.svg',
+  'Street Food': '/art/street-food.svg',
+  Seafood: '/art/seafood.svg',
+  Healthy: '/art/healthy.svg',
+  Desserts: '/art/desserts.svg'
+}
+function thumb(cuisine, label = '') {
+  const img = node('img', null, 'thumb')
+  img.src = cuisineArt[cuisine] || '/mark.svg'
+  img.alt = label
+  img.width = img.height = 72
+  img.loading = 'lazy'
+  return img
+}
 async function search() {
   const args = {}
   for (const [key, value] of new FormData($('#search'))) {
@@ -495,8 +513,9 @@ async function search() {
   for (const restaurant of restaurants) {
     const {name,id,cuisine,rating,min_price,eta_minutes} = restaurant
     const details = node('p', cuisine + ' · ★ ' + rating + ' · From ' + money(min_price) + ' · From ' + eta_minutes + ' min')
-    results.append(group('card', node('h3', name), details, button('View menu · ' + id,
-      () => perform('Fetching menu…', () => menu(id, args)), 'link')))
+    const info = group('card-body', node('h3', name), details, button('View menu · ' + id,
+      () => perform('Fetching menu…', () => menu(id, args)), 'link'))
+    results.append(group('card media-card', thumb(cuisine, ''), info))
   }
 }
 submit('#search', () => perform('Searching menus…', search))
@@ -531,8 +550,9 @@ async function menu(restaurant_id, filters) {
     const labels = [dish.veg_type, dish.jain_friendly ? 'Jain' : '', dish.eta_minutes + ' min',
       'Spice ' + dish.spice_level + '/5'].filter(Boolean)
     const allergy = dish.allergens.length ? 'Contains ' + dish.allergens.map(allergenName).join(', ') : 'No listed allergens'
-    results.append(group('card', group('between', node('h3', dish.name), node('strong', money(dish.price))),
-      node('p', labels.join(' · ')), node('p', allergy, 'small'), group('choices', add)))
+    const info = group('card-body', group('between', node('h3', dish.name), node('strong', money(dish.price))),
+      node('p', labels.join(' · ')), node('p', allergy, 'small'), group('choices', add))
+    results.append(group('card media-card', thumb(restaurant.cuisine, ''), info))
   }
 }
 

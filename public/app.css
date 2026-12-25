@@ -376,6 +376,9 @@ nav button[aria-current] { background: var(--green); color: #fffdf9; box-shadow:
 #search { background: rgba(237, 231, 218, 0.8); border: 1px solid var(--line); padding: 20px; border-radius: 20px; }
 #search button { justify-self: start; min-width: 120px; }
 #results, #history { display: grid; gap: 12px; margin-top: 20px; }
+.media-card { display: flex; gap: 16px; align-items: flex-start; }
+.card-body { flex: 1; min-width: 0; }
+.thumb { width: 72px; height: 72px; flex-shrink: 0; border-radius: 16px; object-fit: cover; box-shadow: 0 8px 18px rgba(13, 38, 31, 0.14); }
 #safety-log-wrap { margin-top: 18px; }
 #safety-log { display: grid; gap: 6px; margin-top: 10px; }
 #explore > p, #orders > p, .card p { margin-top: 6px; }
