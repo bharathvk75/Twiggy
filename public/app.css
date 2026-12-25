@@ -408,6 +408,47 @@ nav button[aria-current] { background: var(--iris); color: #F2ECFF; font-weight:
 .cover-art { width: 100%; aspect-ratio: 16 / 9; height: auto; display: block; object-fit: cover; background: var(--surface-high); transition: transform 240ms var(--ease-enter); }
 .media-card:hover .cover-art { transform: scale(1.03); }
 .card:hover { border-color: var(--primary); }
+/* Genie Avatar Header & Branded Streaming Indicator */
+.genie-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.genie-orb {
+  display: grid; place-items: center; width: 22px; height: 22px; border-radius: 7px;
+  background: linear-gradient(135deg, var(--primary) 0%, var(--iris) 100%);
+  color: var(--on-primary); font: 800 12px/1 var(--font-display);
+  transform: skewX(-8deg); box-shadow: 0 4px 12px rgba(91, 33, 182, 0.35);
+}
+.message .tag { margin-bottom: 0; }
+.message.streaming .genie-orb { animation: orbPulse 1.2s ease-in-out infinite; }
+@keyframes orbPulse { 0%, 100% { transform: skewX(-8deg) scale(1); } 50% { transform: skewX(-8deg) scale(1.12); box-shadow: 0 0 14px var(--primary); } }
+
+/* Explore Photo Overlay Pills & Staggered Card Reveal */
+.cover-wrap { position: relative; overflow: hidden; }
+.cover-wrap::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgba(7,5,13,.65) 0%, transparent 55%); pointer-events: none; }
+.cover-pill {
+  position: absolute; bottom: 10px; z-index: 1;
+  padding: 4px 10px; border-radius: 9999px;
+  font-family: var(--font-mono); font-size: 11px; font-weight: 600;
+  color: #fff; background: rgba(7, 5, 13, 0.74); backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+.cover-pill.left { left: 10px; }
+.cover-pill.right { right: 10px; }
+.cover-pill.diet-veg { color: #8CF8CB; }
+.cover-pill.diet-egg { color: #FDE68A; }
+.cover-pill.diet-nonveg { color: #FDA4AF; }
+#results .card, #history .card { animation: cardDeal 240ms var(--ease-enter) both; }
+#results .card:nth-child(2), #history .card:nth-child(2) { animation-delay: 40ms; }
+#results .card:nth-child(3), #history .card:nth-child(3) { animation-delay: 80ms; }
+#results .card:nth-child(4), #history .card:nth-child(4) { animation-delay: 120ms; }
+#results .card:nth-child(n+5), #history .card:nth-child(n+5) { animation-delay: 160ms; }
+@keyframes cardDeal { from { opacity: 0; transform: translateY(10px) scale(0.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
+
+/* Live Order Pulse Indicator */
+.order-title { display: flex; align-items: center; gap: 9px; }
+.live-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--mint); box-shadow: 0 0 0 0 rgba(91, 196, 159, 0.6); animation: livePing 1.6s ease-out infinite; }
+@keyframes livePing { 0% { box-shadow: 0 0 0 0 rgba(91, 196, 159, 0.6); } 100% { box-shadow: 0 0 0 8px rgba(91, 196, 159, 0); } }
+.done-mark { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--surface-high); color: var(--muted); font-size: 11px; }
+.order-card.is-live { border-color: rgba(91, 196, 159, 0.28); }
+
 /* AffectUI-inspired Agent Trace, Approval Gate & Tabular Audit Log */
 .agent-trace { margin-top: 10px; }
 .agent-trace summary { font-size: 12px; font-weight: 600; color: var(--muted); cursor: pointer; list-style-position: inside; padding: 4px 0; }

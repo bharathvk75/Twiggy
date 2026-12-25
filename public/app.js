@@ -384,7 +384,10 @@ function bottom() {
 }
 function bubble(text, user = false) {
   const block = group(user ? 'message user' : 'message')
-  if (!user) block.append(node('strong', 'Genie', 'tag'))
+  if (!user) {
+    const head = group('genie-head', node('span', 'T', 'genie-orb'), node('strong', 'Genie', 'tag'))
+    block.append(head)
+  }
   block.append(node('p', text))
   $('#messages').append(block)
   return block
@@ -591,11 +594,14 @@ async function search() {
   for (const restaurant of restaurants) {
     const {name,id,cuisine,rating,min_price,eta_minutes} = restaurant
     const openMenu = () => { if (!app.busy) perform('Fetching menu…', () => menu(id, args)) }
-    const details = node('p', cuisine + ' · ★ ' + rating + ' · From ' + money(min_price) + ' · ' + eta_minutes + ' min')
+    const cover = group('cover-wrap', thumb(cuisine, name),
+      node('span', '★ ' + rating, 'cover-pill left'),
+      node('span', eta_minutes + ' min', 'cover-pill right'))
+    const details = node('p', cuisine + ' · From ' + money(min_price))
     const linkBtn = button('View menu · ' + id, openMenu, 'link')
     linkBtn.onclick = event => { event.stopPropagation(); openMenu() }
     const info = group('card-body', node('h3', name), details, linkBtn)
-    const card = group('card media-card is-clickable', thumb(cuisine, name), info)
+    const card = group('card media-card is-clickable', cover, info)
     card.onclick = openMenu
     results.append(card)
   }
@@ -629,12 +635,14 @@ async function menu(restaurant_id, filters) {
   if (!matching.length) results.append(node('p', 'No dishes match your current filters.'))
   for (const dish of matching) {
     const add = button('Add ' + dish.id, () => edit({dish_id: dish.id}), 'lime')
-    const labels = [dish.veg_type, dish.jain_friendly ? 'Jain' : '', dish.eta_minutes + ' min',
-      'Spice ' + dish.spice_level + '/5'].filter(Boolean)
+    const cover = group('cover-wrap', thumb(restaurant.cuisine, dish.name, dish.name),
+      node('span', dish.veg_type.toUpperCase() + (dish.jain_friendly ? ' · JAIN' : ''), 'cover-pill left diet-' + dish.veg_type),
+      node('span', dish.eta_minutes + ' min', 'cover-pill right'))
+    const labels = ['Spice ' + dish.spice_level + '/5', dish.rating ? '★ ' + dish.rating : ''].filter(Boolean)
     const allergy = dish.allergens.length ? 'Contains ' + dish.allergens.map(allergenName).join(', ') : 'No listed allergens'
     const info = group('card-body', group('between', node('h3', dish.name), node('strong', money(dish.price))),
       node('p', labels.join(' · ')), node('p', allergy, 'small'), group('choices', add))
-    results.append(group('card media-card', thumb(restaurant.cuisine, dish.name, dish.name), info))
+    results.append(group('card media-card', cover, info))
   }
 }
 
@@ -656,7 +664,11 @@ function orderStepper(status) {
 }
 function orderCard(order) {
   const state = order.status.toLowerCase().replaceAll('_', ' ')
-  const card = group('card order-card', group('between', node('h3', state[0].toUpperCase() + state.slice(1)),
+  const live = !['CANCELLED', 'DELIVERED'].includes(order.status)
+  const titleWrap = group('order-title',
+    live ? node('span', null, 'live-dot') : node('span', '✓', 'done-mark'),
+    node('h3', state[0].toUpperCase() + state.slice(1)))
+  const card = group('card order-card' + (live ? ' is-live' : ''), group('between', titleWrap,
     node('span', money(order.cart.total), 'badge')),
     node('p', new Date(order.created_at).toLocaleString('en-IN') + ' · ' + order.order_id, 'small'),
     orderStepper(order.status),
