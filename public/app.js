@@ -16,7 +16,7 @@ function applyTheme(theme, animate = false) {
   const btn = $('#theme-toggle')
   if (btn) btn.setAttribute('aria-checked', String(next === 'light'))
   const meta = document.querySelector('meta[name=theme-color]')
-  if (meta) meta.setAttribute('content', next === 'dark' ? '#0F0C1A' : '#F5F2FC')
+  if (meta) meta.setAttribute('content', next === 'dark' ? '#08060E' : '#F5F2FC')
   try { localStorage.setItem('twiggy-theme', next) } catch {}
 }
 applyTheme(savedTheme || 'dark', false)
