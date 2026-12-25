@@ -1,0 +1,16 @@
+{
+  "name":"twiggy-chaccy",
+  "private":true,
+  "version":"1.0.0",
+  "type":"module",
+  "engines":{"node":">=24.13.0"},
+  "scripts":{
+    "start":"node src/server.ts",
+    "seed":"node src/seed.ts",
+    "lint":"eslint public scripts src tests",
+    "typecheck":"tsc --noEmit",
+    "test":"node --test tests/*.test.ts",
+    "eval":"node scripts/eval.ts",
+    "client":"node scripts/client.ts"
+  }
+}

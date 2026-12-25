@@ -1,0 +1,18 @@
+# Local integration contract
+
+Only /api/eval/token, /mcp and the eight tool names have fixed wire names in the supplied brief. Additional choices below are local. TypeScript .ts imports, no build step. All objects use snake_case.
+
+Profile = {city,diet,allergens:string[],budget:number,address:string,lat:number,lng:number}. Diet as brief. src/contracts.ts (root owner) exports Profile, Dish, Restaurant, Cart, Order, Preview, ToolName, ToolResult, CallTool, Reply, Failure (new Failure(code:string,message:string,status=400)). Dish = dataset + eta_minutes:number. Restaurant = dataset + eta_minutes:number + min_price:number. Cart = {items:Array<Dish & {quantity:number}>,total:number,version:number,eta_minutes:number,issues:string[]}. Order = {order_id:string,status:string,cart:Cart,created_at:number}. Preview = {cart:Cart,confirmation_id:string,expires_at:number,requires_second_yes:boolean}. Timestamps in epoch ms.
+
+src/commerce.ts exports initCommerce(db:DatabaseSync):void and commerce(db:DatabaseSync, user:string, profile:Profile, name:ToolName, args:Record<string,unknown>, now?:number): ToolResult (sync). Tables restaurants(id TEXT PRIMARY KEY,data TEXT JSON), dishes(id TEXT PRIMARY KEY, restaurant_id TEXT,data TEXT JSON) populated by src/seed.ts; auth passes current profile from DB. No transaction outside commerce. Errors throw Failure. No user-supplied IDs except tool args below. All calls atomic. 
+
+- search_restaurants({cuisine?,veg?:boolean,max_price?,min_rating?,max_eta_minutes?,query?,min_spice?,diet?,exclude_allergens?:string[]}) → {restaurants:Restaurant[]}. City from profile; only open and compatible; query case-insensitive substring of dish or restaurant name.
+- get_menu({restaurant_id}) → {restaurant:Restaurant,dishes:Dish[]} full menu incl unsafe for browsing, enforce on writes.
+- add_to_cart({dish_id,quantity?=1,mode?:'add'|'set'|'swap',replace_dish_id?,expected_version?}) → {cart:Cart}. set zero removes. swap atomic, single restaurant cart. Profile budget hard cap.
+- view_cart({}) → {cart:Cart}
+- preview_order({}) → Preview
+- place_order({confirmation_id,confirmed:true}) → {order:Order} or {needs_second_yes:true} on first consent above 2000; repeat same id with confirmed:true for second.
+- track_order({order_id}), cancel_order({order_id}) → {order:Order}
+- ToolResult is union of these results. CallTool = (name:ToolName,args:Record<string,unknown>)=>Promise<ToolResult> throwing Failure. 
+- src/agent.ts exports async chat(user:string,profile:Profile,message:string,call:CallTool):Promise<Reply>. Reply = {text:string,kind:'ask'|'refuse'|'preview'|'confirm_again'|'order'|'cart'|'options'|'error',cart?:Cart,order?:Order,preview?:Preview,options?:Dish[]}. Root adds trace:string[] and serializes chat per user, resets pending on profile edit via exported resetChat(user:string).
+- POST /api/signup {email,password,city,diet,allergens,budget,address,lat?,lng?}, /api/login {email,password} → {profile} + HttpOnly cookie. /api/logout POST {}. GET /api/profile → Profile, PUT same flat fields except credentials → Profile. POST /api/chat {message} → Reply + trace. POST /api/tools/<name> same args/results. GET /api/orders → {orders:Order[]}. All protected routes support bearer. Errors {error:{code,message}}. No secrets to JS.
