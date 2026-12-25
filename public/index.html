@@ -41,9 +41,13 @@
       <button data-page="orders">Orders</button>
       <button data-page="basket" id="cart-tab">Cart</button>
     </nav>
-    <button type="button" id="theme-toggle" aria-label="Switch color theme" title="Toggle light/dark mode">Light</button>
-    <button id="account" hidden>Profile</button>
-    <span id="sandbox">✦ Season’s Greetings · 2026–27</span>
+    <div class="header-actions">
+      <button type="button" id="theme-toggle" class="theme-switch" role="switch" aria-checked="false" aria-label="Toggle light mode" title="Toggle light/dark mode">
+        <span class="switch-track"><span class="switch-thumb"></span></span>
+      </button>
+      <button id="account" hidden>Profile</button>
+      <span id="sandbox">✦ Season’s Greetings · 2026–27</span>
+    </div>
   </header>
   <p id="notice" role="alert"></p>
   <p id="loading" role="status" class="visually-hidden"></p>
@@ -116,6 +120,13 @@
             </details>
             <button class="primary">Search</button>
           </form>
+          <div id="explore-chips" class="choices" aria-label="Quick filters">
+            <button type="button" data-filter="all" aria-pressed="true">All</button>
+            <button type="button" data-filter="veg" aria-pressed="false">Veg only</button>
+            <button type="button" data-filter="budget" aria-pressed="false">Under ₹250</button>
+            <button type="button" data-filter="fast" aria-pressed="false">Under 30 min</button>
+            <button type="button" data-filter="rated" aria-pressed="false">4.5+ rated</button>
+          </div>
           <div id="results" aria-live="polite"></div>
         </section>
         <section id="orders" hidden>

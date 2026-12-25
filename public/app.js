@@ -6,19 +6,20 @@ initSplash()
 initSnow()
 initSmoothCursor()
 const savedTheme = (() => { try { return localStorage.getItem('twiggy-theme') } catch { return null } })()
-function applyTheme(theme) {
+function applyTheme(theme, animate = false) {
   const next = theme === 'light' ? 'light' : 'dark'
+  if (animate) {
+    document.body.classList.add('theme-switching')
+    setTimeout(() => document.body.classList.remove('theme-switching'), 380)
+  }
   document.documentElement.dataset.theme = next
   const btn = $('#theme-toggle')
-  if (btn) {
-    btn.textContent = next === 'dark' ? 'Light' : 'Dark'
-    btn.setAttribute('aria-pressed', String(next === 'light'))
-  }
+  if (btn) btn.setAttribute('aria-checked', String(next === 'light'))
   const meta = document.querySelector('meta[name=theme-color]')
   if (meta) meta.setAttribute('content', next === 'dark' ? '#0F0C1A' : '#F5F2FC')
   try { localStorage.setItem('twiggy-theme', next) } catch {}
 }
-applyTheme(savedTheme || 'dark')
+applyTheme(savedTheme || 'dark', false)
 const modal = $('#profile-modal')
 const messageInput = $('#message')
 // Older browsers may expose getRandomValues without the UUID convenience API.
@@ -111,7 +112,7 @@ function submit(selector, fn) {
   }
 }
 bind('#notice', () => { $('#notice').textContent = '' })
-bind('#theme-toggle', () => applyTheme(document.documentElement.dataset.theme === 'light' ? 'dark' : 'light'))
+bind('#theme-toggle', () => applyTheme(document.documentElement.dataset.theme === 'light' ? 'dark' : 'light', true))
 
 function switchAuth(signup) {
   app.signup = signup
@@ -499,22 +500,37 @@ bind('#voice-in', () => {
 })
 
 const cuisineArt = {
-  'South Indian': '/art/south-indian.svg',
-  'North Indian': '/art/north-indian.svg',
-  Chinese: '/art/chinese.svg',
-  Biryani: '/art/biryani.svg',
-  'Street Food': '/art/street-food.svg',
-  Seafood: '/art/seafood.svg',
-  Healthy: '/art/healthy.svg',
-  Desserts: '/art/desserts.svg'
+  'South Indian': '/art/south-indian.jpg',
+  'North Indian': '/art/north-indian.jpg',
+  Chinese: '/art/chinese.jpg',
+  Biryani: '/art/biryani.jpg',
+  'Street Food': '/art/street-food.jpg',
+  Seafood: '/art/seafood.jpg',
+  Healthy: '/art/healthy.jpg',
+  Desserts: '/art/desserts.jpg'
 }
 function thumb(cuisine, label = '') {
-  const img = node('img', null, 'thumb')
+  const img = node('img', null, 'cover-art')
   img.src = cuisineArt[cuisine] || '/mark.svg'
   img.alt = label
-  img.width = img.height = 72
+  img.width = 480
+  img.height = 270
   img.loading = 'lazy'
+  img.onerror = () => { img.src = '/art/' + cuisine.toLowerCase().replaceAll(' ', '-') + '.svg' }
   return img
+}
+for (const chip of document.querySelectorAll('#explore-chips [data-filter]')) {
+  chip.onclick = () => {
+    for (const other of document.querySelectorAll('#explore-chips [data-filter]'))
+      other.setAttribute('aria-pressed', String(other === chip))
+    const form = $('#search')
+    const key = chip.dataset.filter
+    form.elements.veg.checked = key === 'veg'
+    form.elements.max_price.value = key === 'budget' ? '250' : ''
+    form.elements.max_eta_minutes.value = key === 'fast' ? '30' : ''
+    form.elements.min_rating.value = key === 'rated' ? '4.5' : ''
+    if (!app.busy) perform('Searching menus…', search)
+  }
 }
 async function search() {
   const args = {}
@@ -527,10 +543,10 @@ async function search() {
   if (!restaurants.length) results.append(node('p', 'No matching open restaurant. Try another dish or filter.'))
   for (const restaurant of restaurants) {
     const {name,id,cuisine,rating,min_price,eta_minutes} = restaurant
-    const details = node('p', cuisine + ' · ★ ' + rating + ' · From ' + money(min_price) + ' · From ' + eta_minutes + ' min')
+    const details = node('p', cuisine + ' · ★ ' + rating + ' · From ' + money(min_price) + ' · ' + eta_minutes + ' min')
     const info = group('card-body', node('h3', name), details, button('View menu · ' + id,
       () => perform('Fetching menu…', () => menu(id, args)), 'link'))
-    results.append(group('card media-card', thumb(cuisine, ''), info))
+    results.append(group('card media-card', thumb(cuisine, name), info))
   }
 }
 submit('#search', () => perform('Searching menus…', search))
