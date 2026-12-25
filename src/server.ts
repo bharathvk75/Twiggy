@@ -10,7 +10,8 @@ import { Failure, inputs, outputs, validate, type ToolName, type ToolResult } fr
 import { initCommerce, commerce, listOrders, invalidatePreview } from './commerce.ts'
 import { serveMcp } from './mcp.ts'
 import { connect } from './client.ts'
-import { chat, resetChat } from './agent.ts'
+import { chat, resetChat, activeLimits, revokeChatPreview } from './agent.ts'
+import { initRescue, suggest, applySwap } from './rescue.ts'
 
 function bearer(req:Request) {
   return req.get('authorization')?.match(/^Bearer ([\w-]{43})$/i)?.[1]??''
@@ -35,6 +36,7 @@ export function start(port=0,path=':memory:',host='127.0.0.1',origin?:string){
   seed(db)
   auth.initAuth(db)
   initCommerce(db)
+  initRescue(db)
   const app=express(), server=createServer(app), limit=limits()
   const busy=new Set<string>()
   const contexts=new Map<string,string>()
@@ -94,6 +96,17 @@ export function start(port=0,path=':memory:',host='127.0.0.1',origin?:string){
     res.json(execute(res.locals.token,req.params.name as ToolName,req.body))
   })
   app.get('/api/profile',(_req,res)=>res.json(auth.current(db,res.locals.token).profile))
+  app.post('/api/rescue',(req,res)=>{
+    const {user,profile}=auth.current(db,res.locals.token)
+    res.json(suggest(db,user,profile,req.body,activeLimits(user)))
+  })
+  app.post('/api/rescue/apply',(req,res)=>{
+    const {user,profile}=auth.current(db,res.locals.token)
+    if(busy.has(user)) throw new Failure('BUSY','Wait for the current chat turn.',409)
+    const result=applySwap(db,user,profile,req.body,activeLimits(user))
+    revokeChatPreview(user)
+    res.json(result)
+  })
   app.get('/api/orders',(_req,res)=>res.json({orders:listOrders(db,auth.current(db,res.locals.token).user)}))
   app.post('/api/logout',(_req,res)=>{
     const {user}=auth.current(db,res.locals.token)

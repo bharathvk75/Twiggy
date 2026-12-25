@@ -72,7 +72,7 @@ function readStore(db: DatabaseSync, id: string) {
   return restaurantRow.parse(JSON.parse(String(row.data)))
 }
 
-function menu(db: DatabaseSync, store: Store, p: Profile) {
+export function menu(db: DatabaseSync, store: Store, p: Profile) {
   const travel = travelMinutes(store, p)
   return db.prepare('SELECT data FROM dishes WHERE restaurant_id=? ORDER BY id').all(store.id).map(row => {
     const dish = dishRow.parse(JSON.parse(String(row.data)))
@@ -117,7 +117,7 @@ function changeVersion(db: DatabaseSync, owner: string) {
 }
 
 // Resolve authoritative catalog facts every time, even when a preview already exists.
-function quote(db: DatabaseSync, owner: string, p: Profile) {
+export function quote(db: DatabaseSync, owner: string, p: Profile) {
   const rows = db.prepare(`SELECT l.quantity, d.data, r.data AS restaurant FROM lines l
     JOIN dishes d ON d.id=l.dish_id JOIN restaurants r ON r.id=d.restaurant_id
     WHERE l.owner=? ORDER BY l.dish_id`).all(owner)
@@ -150,7 +150,7 @@ function checkQuote(result: ReturnType<typeof quote>) {
   return result.cart
 }
 
-function editCart(db: DatabaseSync, owner: string, p: Profile, edit: Edit) {
+export function editCart(db: DatabaseSync, owner: string, p: Profile, edit: Edit) {
   const { dish_id, mode = 'add', quantity = 1, replace_dish_id, expected_version } = edit
   if (expected_version !== undefined && expected_version !== version(db, owner))
     throw new Failure('STALE_CART', 'Cart changed. Refresh and try again.', 409)
@@ -269,3 +269,4 @@ export function commerce(db: DatabaseSync, owner: string, p: Profile, name: Tool
     throw error
   }
 }
+

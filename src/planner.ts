@@ -35,7 +35,7 @@ function exclusions(text: string) {
     if (!matches.length && !/^(?:meat|spicy)\b/.test(phrase)) unknown = true
     return phrase.match(matches[0]?.pattern ?? /^(?:meat|spicy)\b/)?.[0] ?? ''
   }
-  for (const prefix of text.matchAll(/\b(?:without|avoid|exclude|allergic to|allergy to|free of|no(?! more than)) (?:any )?/g)) {
+  for (const prefix of text.matchAll(/\b(?:without|avoid|exclude|allergic to|allergy to|intolerant to|(?:cannot|can['’]t) (?:have|eat)|free of|no(?! more than)) (?:any )?/g)) {
     let phrase = text.slice(prefix.index + prefix[0].length)
     while (phrase) {
       const word = consume(phrase)
@@ -45,7 +45,7 @@ function exclusions(text: string) {
       phrase = next
     }
   }
-  for (const clause of text.matchAll(/\b((?:tree[ _-])?[a-z]+)[ -](?:free|allergy)\b/g)) consume(clause[1]!)
+  for (const clause of text.matchAll(/\b((?:tree[ _-])?[a-z]+)[ -](?:free|allergy|intolerant|intolerance)\b/g)) consume(clause[1]!)
   return {names,unknown}
 }
 
@@ -56,14 +56,14 @@ export function unverifiedRestriction(text: string) {
 export function readLimits(profile: Profile, text: string, previous?: Limits): Limits {
   text = normalize(text)
   const food = text.replace(/\bnon[ -]?veg(etarian)?\b/g, '')
-  const diet = /\bjain\b/.test(food) ? 'jain' : /\bveg(etarian)?\b|no meat/.test(food) ? 'veg'
+  const diet = /\bjain\b/.test(food) ? 'jain' : /\bveg(etarian)?\b|\b(?:no|without|avoid|exclude|eat|have) meat\b|\bmeat[ -]free/.test(food) ? 'veg'
     : /\beggetarian\b/.test(food) ? 'eggetarian' : 'nonveg'
   const allergies = new Set([...profile.allergens, ...(previous?.allergens ?? []), ...exclusions(text).names])
   let budget = Math.min(profile.budget, previous?.budget ?? Infinity)
-  for (const match of text.matchAll(/\b(under|below|less than|within|up to|max(?:imum)?|budget|at most|no more than)(?: (?:price|budget|limit))?(?: (?:is|of))?\s*[:=]?\s*(?:₹|rs\.?|inr)?\s*(\d+)\b(?!\s*(?:mins?|minutes?|stars?))/g)) {
+  for (const match of text.matchAll(/\b(under|below|less than|within|up to|max(?:imum)?|budget|at most|no more than|(?:do not|don['’]t) (?:exceed|spend more than))(?: (?:price|budget|limit))?(?: (?:is|of))?\s*[:=]?\s*(?:₹|rs\.?|inr)?\s*(\d+)\b(?!\s*(?:mins?|minutes?|stars?))/g)) {
     budget = Math.min(budget, Number(match[2]) - (['under', 'below', 'less than'].includes(match[1]!) ? 1 : 0))
   }
-  const suffix = text.match(/(\d+)\s*(?:rupees?|rs\.?|inr)?\s*(?:max(?:imum)?|budget|or less)\b/)
+  const suffix = text.match(/\b(\d+)\s*(?:rupees?|rs\.?|inr)?\s*(?:max(?:imum)?|budget|or less|only)\b/)
   if (suffix) budget = Math.min(budget,Number(suffix[1]))
   const etaMatch = text.match(/(?:(under|below|less than) )?(\d+)\s*(?:mins?|minutes?)\b/)
   const eta = Math.min(previous?.eta ?? Infinity, etaMatch ? Number(etaMatch[2]) - (etaMatch[1] ? 1 : 0) : Infinity)
@@ -99,6 +99,8 @@ export function parseMeal(text: string) {
   const mild = /\b(?:mild|(?:not|less|no) spicy)\b/.test(food)
   const rating = food.match(/\b(?:rated?|rating|at least|above)\s*([0-5](?:\.\d)?)\b(?!\s*min)/)?.[1]
   const count = food.match(/\b(?:order|add|get(?: me)?|bring(?: me)?|want|quantity|qty|for) (\d+|one|two|three|four|five|six|seven|eight|nine|ten)\b(?!\s*(?:min|minute)s?)/)?.[1]
+    ?? food.match(/\b(\d+)\s*[x×]\s*[a-z]/)?.[1]
+    ?? food.match(/(?:^|\s)[x×]\s*(\d+)\b/)?.[1]
     ?? food.match(/^(\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s*x?\s+[a-z]/)?.[1]
   const browse = /\b(show|suggest|recommend|options|find|list|menu|search|what|which)\b/.test(food) && !/\b(order|add|get me)\b/.test(food)
   const actionable = Boolean(restaurantId || dishId || named || query || cuisine || spicy || mild ||

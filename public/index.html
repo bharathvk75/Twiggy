@@ -102,6 +102,21 @@
         <div class="panel">
           <div class="between"><h2>Your cart</h2><span class="badge" id="count"></span></div>
           <div id="cart" aria-live="polite"></div>
+          <div id="rescue" hidden>
+            <button id="rescue-toggle" aria-controls="rescue-body" aria-expanded="false">Cart Rescue</button>
+            <div id="rescue-body" hidden>
+              <p class="small">Find a replacement that fits your delivery profile. Optionally set tighter limits for this search.</p>
+              <form id="rescue-form">
+                <div class="row">
+                  <label>Budget (₹)<input id="rescue-budget" name="budget" type="number" min="1"></label>
+                  <label>ETA (min)<input id="rescue-eta" name="max_eta_minutes" type="number" min="1" placeholder="Any"></label>
+                </div>
+                <button id="find-swaps" class="primary">Find swaps</button>
+              </form>
+              <div id="rescue-results" aria-live="polite"></div>
+            </div>
+            <p id="rescue-status" role="status"></p>
+          </div>
           <button id="preview" class="primary" disabled>Review order →</button>
           <p class="small">Nothing is placed until you confirm with Genie.</p>
         </div>

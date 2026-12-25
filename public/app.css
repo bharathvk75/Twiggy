@@ -78,6 +78,14 @@ nav button[aria-current] { background: var(--green); color: white; }
 .badge { background: #ecf3e2; color: var(--green); font-weight: 650; padding: 4px 9px; border-radius: 18px; }
 #preferences { display: grid; gap: 6px; font-size: .94rem; }
 #cart { margin: 12px 0 22px; }
+#rescue { margin-bottom: 14px; }
+#rescue-toggle { width: 100%; background: #edf4df; }
+#rescue-toggle::after { content: ' +'; }
+#rescue-toggle[aria-expanded=true]::after { content: ' −'; }
+#rescue-body { background: #f4f7eb; border-radius: 12px; margin-top: 6px; padding: 14px; }
+#rescue-form, #rescue-results:not(:empty), .proposal { display: grid; gap: 10px; margin-top: 12px; }
+.proposal { border-top: 1px solid var(--line); padding-top: 16px; font-size: .92rem; }
+#rescue-status:not(:empty) { margin: 12px 0; color: var(--green); font-weight: 600; }
 .empty { display: grid; gap: 9px; text-align: center; padding: 30px 12px; justify-items: center; }
 .empty img { opacity: .75; }
 .item { padding: 15px 0; border-bottom: 1px solid var(--line); }

@@ -117,9 +117,29 @@ test('conversation only tightens diet, allergy, ETA and money limits', async () 
     assert.equal((await f.say(request)).kind,'refuse',request)
   }
   assert.equal(f.trace.includes('add_to_cart'),false)
+  resetChat(f.id)
   await f.say('D0001 under 500')
   assert.equal((await f.say('make it two')).kind,'refuse')
   assert.equal((await f.say('view cart')).cart?.total,343)
+})
+
+test('spoken restrictions survive clarification and ambiguous swaps do not add dishes', async () => {
+  for (const [restriction,request] of [
+    ["I'm allergic to gluten",'add D0003'],['I am vegetarian','add D0002'],
+    ['without meat','D0002'],['do not exceed ₹300','add D0001'],
+    ['I cannot eat gluten','D0003'],['gluten intolerant','add D0003'],['₹300 only','D0001']
+  ]) {
+    const f=fixture({diet:'nonveg'})
+    await f.say(restriction)
+    assert.equal((await f.say(request)).kind,'refuse',restriction)
+    assert.ok(!f.trace.includes('add_to_cart'))
+  }
+  for(const request of ['6x D0001','D0001 x 6']){
+    const f=fixture()
+    assert.equal((await f.say(request)).cart?.total,2058)
+    assert.equal((await f.say('swap D0003')).kind,'ask')
+    assert.equal((await f.say('view cart')).cart?.items.length,1)
+  }
 })
 
 test('dinner rankings no longer select dessert-only restaurants', async () => {

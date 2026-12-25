@@ -11,6 +11,8 @@ type Conversation = {
 }
 const conversations = new Map<string, Conversation>()
 export function resetChat(user: string) { conversations.delete(user) }
+export function activeLimits(user:string) { return conversation(user).limits }
+export function revokeChatPreview(user:string) { conversation(user).pending=undefined }
 
 // This cache only remembers conversational context. The database makes every
 // authorization decision, including expiry and consumption of confirmation IDs.
@@ -126,11 +128,13 @@ async function turn(state: Conversation, profile: Profile, text: string, run: Ru
     const {cart} = await run('view_cart')
     return {kind:'cart', cart, text: cart.items.length ? 'Your current total is ₹' + cart.total + '.' : 'Your cart is empty.'}
   }
+  const limits = readLimits(profile, text, state.limits)
+  // A standalone restriction may be the answer to a clarifying question.
+  state.limits = limits
   if (unverifiedRestriction(text))
     return refuse('The menu does not verify that dietary requirement. I cannot safely select a dish for it.')
   if (/\b(?:do not|don’t|don't|never) (?:order|add|buy)\b/.test(text))
     return ask('What would you like to do instead?')
-  const limits = readLimits(profile, text, state.limits)
   if (limits.budget <= 0 || (limits.eta !== undefined && limits.eta <= 0))
     return refuse('There is no dish within those limits.')
   if (/^(?:please )?(?:preview|checkout|check out|place (?:my |the )?order|confirm)(?: (?:my |the )?(?:cart|order))?$/.test(text)) {
@@ -160,6 +164,8 @@ async function turn(state: Conversation, profile: Profile, text: string, run: Ru
   }
 
   const swap = text.match(/^(?:please )?(?:swap|replace|switch|change) (?:(.+?) )?(?:to|with|for) (.+)$/)
+  if (!swap && /\b(?:swap|replace|switch|change)\b/.test(text))
+    return ask('What should I replace it with? For example, say “swap D0001 for D0003”.')
   const target = swap?.[2] ?? text
   const meal = parseMeal(target)
   if (!meal.actionable || /\b(?:or|either)\b/.test(target) || (target.match(/\bd\d{4}\b/g)?.length ?? 0) > 1)

@@ -3,7 +3,16 @@ import { $, node, button, group, money, allergenName, mountFields, profileInput,
 const app = { profile: null, cart: null, signup: false, busy: false, confirmationId: null }
 const modal = $('#profile-modal')
 const messageInput = $('#message')
-const chatId = crypto.randomUUID()
+// Older browsers may expose getRandomValues without the UUID convenience API.
+function randomId() {
+  if (crypto.randomUUID) return crypto.randomUUID()
+  const bytes = crypto.getRandomValues(new Uint8Array(16))
+  bytes[6] = (bytes[6] & 15) | 64
+  bytes[8] = (bytes[8] & 63) | 128
+  const hex = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('')
+  return [hex.slice(0,8), hex.slice(8,12), hex.slice(12,16), hex.slice(16,20), hex.slice(20)].join('-')
+}
+const chatId = randomId()
 const mobile = matchMedia('(max-width: 880px)')
 const dietNames = { veg: 'Vegetarian', jain: 'Jain', eggetarian: 'Eggetarian', nonveg: 'Non-vegetarian' }
 
@@ -64,6 +73,7 @@ function switchAuth(signup) {
 function signOut() {
   modal.close()
   clearConfirmation()
+  resetRescue()
   app.profile = app.cart = null
   $('#desk').hidden = $('nav').hidden = $('#account').hidden = true
   $('#welcome').hidden = $('#sandbox').hidden = false
@@ -76,6 +86,8 @@ function signOut() {
 }
 async function enter(profile) {
   app.profile = profile
+  resetRescue()
+  $('#rescue-budget').max = $('#rescue-budget').placeholder = String(profile.budget)
   $('#credentials').reset()
   $('#desk').hidden = $('nav').hidden = $('#account').hidden = false
   $('#welcome').hidden = $('#sandbox').hidden = true
@@ -107,7 +119,7 @@ submit('#credentials', form => perform(app.signup ? 'Creating account…' : 'Sig
 bind('#switch', () => { if (!app.busy) switchAuth(!app.signup) })
 bind('#demo', () => perform('Preparing your demo…', async () => {
   const response = await api('/signup', {
-    email: 'demo-' + crypto.randomUUID() + '@example.com', password: crypto.randomUUID(),
+    email: 'demo-' + randomId() + '@example.com', password: randomId(),
     city: 'Bengaluru', address: 'City centre', diet: 'veg', allergens: [], budget: 1000
   })
   await enter(response.profile)
@@ -162,9 +174,13 @@ function clearConfirmation() {
   $('#consent')?.remove()
 }
 function renderCart(cart) {
-  if (app.cart?.version !== cart.version) clearConfirmation()
+  if (app.cart?.version !== cart.version || app.cart.total !== cart.total) {
+    clearConfirmation()
+    resetRescue()
+  }
   app.cart = cart
   const count = cart.items.reduce((n, line) => n + line.quantity, 0)
+  $('#rescue').hidden = !count
   $('#count').textContent = count + (count === 1 ? ' item' : ' items')
   $('#cart-tab').textContent = count ? 'Cart · ' + count : 'Cart'
   $('#preview').disabled = !count || cart.issues.length > 0
@@ -202,6 +218,7 @@ async function loadCart() {
   } catch (err) {
     app.cart = null
     clearConfirmation()
+    resetRescue()
     $('#count').textContent = 'Unavailable'
     $('#preview').disabled = true
     $('#cart').replaceChildren(button('Retry cart', () => perform('Loading…', loadCart)))
@@ -223,6 +240,65 @@ function edit(change) {
   })
 }
 bind('#preview', () => send('preview my cart'))
+
+function toggleRescue(open) {
+  $('#rescue-body').hidden = !open
+  $('#rescue-toggle').setAttribute('aria-expanded', String(open))
+}
+function resetRescue() {
+  toggleRescue(false)
+  $('#rescue').hidden = true
+  $('#rescue-results').replaceChildren()
+  $('#rescue-form').reset()
+  $('#rescue-status').textContent = ''
+}
+bind('#rescue-toggle', () => {
+  if (app.busy) return
+  toggleRescue($('#rescue-body').hidden)
+  if (!$('#rescue-body').hidden) $('#rescue-budget').focus()
+})
+$('#rescue-form').oninput = () => $('#rescue-results').replaceChildren()
+submit('#rescue-form', form => perform('Checking replacements…', async () => {
+  const results = $('#rescue-results')
+  results.replaceChildren()
+  $('#rescue-status').textContent = ''
+  const limits = {}
+  for (const [key, value] of new FormData(form)) if (value) limits[key] = Number(value)
+  const {reasons, suggestions, message} = await api('/rescue', limits)
+  // A new input value during the network round trip makes the old quote obsolete.
+  for (const [key, value] of new FormData(form)) if ((Number(value) || undefined) !== limits[key]) return
+  for (const reason of reasons) results.append(node('p', reason, 'issue small'))
+  results.append(node('p', message || (suggestions.length ? 'Available swaps' : 'No matching swap.'), 'small'))
+  for (const offer of suggestions) {
+    const {before, after, restaurant, total, eta_minutes} = offer
+    const describe = item => item.quantity + ' × ' + item.name + ' (' + item.id + ') · ' + money(item.quantity * item.price)
+    const allergens = after.allergens.length ? 'Contains ' + after.allergens.map(allergenName).join(', ') : 'No listed allergens'
+    const apply = button('Apply swap', () => applySwap(offer), 'lime apply-swap')
+    results.append(group('proposal',
+      node('p', 'Replace ' + describe(before), 'small'),
+      node('strong', 'With ' + describe(after)),
+      node('p', restaurant + ' · ' + after.veg_type + (after.jain_friendly ? ' · Jain' : ''), 'small'),
+      node('p', allergens, 'small'),
+      node('strong', 'Cart total ' + money(total) + ' · ' + eta_minutes + ' min'), apply))
+  }
+  results.scrollIntoView({block:'nearest'})
+}))
+function applySwap(offer) {
+  return perform('Checking and applying swap…', async () => {
+    clearConfirmation()
+    $('#rescue-results').replaceChildren()
+    try {
+      const {cart} = await api('/rescue/apply', {proposal_id: offer.proposal_id, consent: true})
+      renderCart(cart)
+      $('#rescue-status').textContent = 'Swapped ' + offer.before.id + ' for ' + offer.after.id +
+        '. Review your new ' + money(cart.total) + ' cart to confirm.'
+      $('#preview').focus()
+    } catch (err) {
+      if (app.profile) await loadCart()
+      throw err
+    }
+  })
+}
 
 function bottom() {
   $('#conversation').scrollTop = $('#conversation').scrollHeight
