@@ -94,7 +94,7 @@ export function fireConfetti() {
   canvas.height = h * dpr
   ctx.scale(dpr, dpr)
 
-  const colors = ['#d4a853', '#f6df9d', '#143c30', '#f7f3ea', '#a12f28', '#2c6b54']
+  const colors = ['#0a28f0', '#3d5bff', '#0b0c0e', '#fbf9f4', '#b92b27', '#d4a853']
   const originX = w * 0.5
   const originY = h * 0.34
   const pieces = Array.from({ length: 90 }, () => {
