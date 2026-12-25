@@ -472,6 +472,9 @@ function renderReply(reply, block) {
       window.speechSynthesis.cancel()
       const utter = new SpeechSynthesisUtterance(reply.text)
       utter.lang = 'en-IN'
+      utter.onstart = () => setVoiceStage('speaking', 'Genie is speaking…', 'Reading reply aloud')
+      utter.onend = () => { if (!activeRec && !localRecorder) hideVoiceStage() }
+      utter.onerror = () => { if (!activeRec && !localRecorder) hideVoiceStage() }
       window.speechSynthesis.speak(utter)
     } catch {}
   }
@@ -504,20 +507,110 @@ let activeRec = null
 let preferLocalVoice = !SpeechRecognitionAPI
 let localRecorder = null
 let whisperPipe = null
+let voiceFrame = 0
+let voiceAudioCtx = null
+
+function ensureVoiceBars() {
+  const wrap = $('#voice-bars')
+  if (wrap && !wrap.childElementCount) {
+    for (let i = 0; i < 14; i++) wrap.append(document.createElement('i'))
+  }
+  return wrap ? [...wrap.children] : []
+}
+
+function setVoiceStage(mode, label, sub, stream) {
+  const stage = $('#voice-stage')
+  if (!stage) return
+  stage.hidden = false
+  stage.dataset.mode = mode
+  $('#voice-label').textContent = label
+  $('#voice-sub').textContent = sub
+  $('#voice-in').dataset.active = mode === 'listening' ? 'true' : 'false'
+  const bars = ensureVoiceBars()
+  cancelAnimationFrame(voiceFrame)
+  if (voiceAudioCtx) { voiceAudioCtx.close().catch(() => {}); voiceAudioCtx = null }
+  if (stream && (window.AudioContext || window.webkitAudioContext)) {
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext
+      voiceAudioCtx = new Ctx()
+      const src = voiceAudioCtx.createMediaStreamSource(stream)
+      const analyser = voiceAudioCtx.createAnalyser()
+      analyser.fftSize = 64
+      src.connect(analyser)
+      const data = new Uint8Array(analyser.frequencyBinCount)
+      const tick = () => {
+        if (stage.hidden) return
+        analyser.getByteFrequencyData(data)
+        let avg = 0
+        for (let i = 0; i < bars.length; i++) {
+          const val = data[i % data.length] || 0
+          avg += val
+          bars[i].style.height = Math.max(8, Math.round((val / 255) * 40)) + 'px'
+        }
+        const scale = 1 + Math.min(0.28, (avg / Math.max(1, bars.length) / 255) * 0.45)
+        stage.style.setProperty('--voice-scale', scale.toFixed(3))
+        voiceFrame = requestAnimationFrame(tick)
+      }
+      tick()
+      return
+    } catch {}
+  }
+  let t = 0
+  const pulse = () => {
+    if (stage.hidden) return
+    t += 0.16
+    for (let i = 0; i < bars.length; i++) {
+      const wave = 10 + Math.abs(Math.sin(t + i * 0.55)) * (mode === 'speaking' ? 28 : 16)
+      bars[i].style.height = Math.round(wave) + 'px'
+    }
+    stage.style.setProperty('--voice-scale', (1 + Math.abs(Math.sin(t)) * 0.14).toFixed(3))
+    voiceFrame = requestAnimationFrame(pulse)
+  }
+  pulse()
+}
+
+function hideVoiceStage() {
+  cancelAnimationFrame(voiceFrame)
+  if (voiceAudioCtx) { voiceAudioCtx.close().catch(() => {}); voiceAudioCtx = null }
+  const stage = $('#voice-stage')
+  if (stage) stage.hidden = true
+  $('#voice-in').dataset.active = 'false'
+}
+
+bind('#voice-stop', () => {
+  if (localRecorder) { try { localRecorder.stop() } catch {} return }
+  if (activeRec) { try { activeRec.stop() } catch {} activeRec = null; $('#voice-in').textContent = 'Mic'; hideVoiceStage(); return }
+  try { window.speechSynthesis?.cancel() } catch {}
+  hideVoiceStage()
+})
 
 async function getWhisper() {
   if (whisperPipe) return whisperPipe
   const { pipeline } = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.4.0/+esm')
-  whisperPipe = await pipeline('automatic-speech-recognition', 'Xenova/whisper-tiny.en', { dtype: 'q8' })
+  whisperPipe = await pipeline('automatic-speech-recognition', 'Xenova/whisper-tiny.en', {
+    dtype: 'q8',
+    progress_callback: info => {
+      if (info?.status === 'progress' && typeof info.progress === 'number') {
+        $('#voice-sub').textContent = `Downloading voice model… ${Math.round(info.progress)}% (one-time)`
+      }
+    }
+  })
   return whisperPipe
 }
 
 async function decodeAudio16k(blob) {
   const Ctx = window.AudioContext || window.webkitAudioContext
-  const ctx = new Ctx({ sampleRate: 16000 })
+  const ctx = new Ctx()
   try {
     const decoded = await ctx.decodeAudioData(await blob.arrayBuffer())
-    return decoded.getChannelData(0)
+    const length = Math.max(1, Math.ceil(decoded.duration * 16000))
+    const offline = new OfflineAudioContext(1, length, 16000)
+    const src = offline.createBufferSource()
+    src.buffer = decoded
+    src.connect(offline.destination)
+    src.start(0)
+    const rendered = await offline.startRendering()
+    return rendered.getChannelData(0)
   } finally {
     await ctx.close().catch(() => {})
   }
@@ -553,27 +646,30 @@ async function startLocalVoice() {
     localRecorder = null
     for (const track of stream.getTracks()) track.stop()
     $('#voice-in').textContent = 'Transcribing…'
-    $('#notice').textContent = 'Loading local speech model (first time only)…'
+    setVoiceStage('processing', 'Transcribing locally…', 'Processing your voice in-browser')
     try {
       const [pipe, audio] = await Promise.all([getWhisper(), decodeAudio16k(new Blob(chunks, { type: recorder.mimeType || 'audio/webm' }))])
       const result = await pipe(audio)
       const spoken = String(result?.text || '').replace(/\[.*?\]/g, '').trim()
+      hideVoiceStage()
       if (!spoken) {
-        $('#notice').textContent = 'No speech heard. Tap Mic and speak closer.'
+        $('#notice').textContent = 'No speech heard. Tap Mic, speak clearly, then tap Stop.'
         return
       }
       $('#notice').textContent = ''
       messageInput.value = spoken
       app.speakReplies = true
       await send(spoken)
-    } catch {
-      $('#notice').textContent = 'Could not transcribe locally. Check your connection for first-time model download or type instead.'
+    } catch (err) {
+      hideVoiceStage()
+      $('#notice').textContent = 'Local voice model failed (' + (err?.message || 'network/WASM blocked') + '). Type your order instead.'
     } finally {
       $('#voice-in').textContent = 'Mic'
     }
   }
-  $('#notice').textContent = 'Local voice mode: speak now, then tap Stop.'
+  $('#notice').textContent = ''
   $('#voice-in').textContent = 'Stop'
+  setVoiceStage('listening', 'Listening locally…', 'Speak now, then tap Stop', stream)
   messageInput.focus()
   recorder.start()
 }
@@ -591,12 +687,13 @@ bind('#voice-in', async () => {
     try { activeRec.stop() } catch {}
     activeRec = null
     $('#voice-in').textContent = 'Mic'
+    hideVoiceStage()
     return
   }
+  let micStream = null
   if (navigator.mediaDevices?.getUserMedia) {
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
-      for (const track of stream.getTracks()) track.stop()
+      micStream = await navigator.mediaDevices.getUserMedia({ audio: true })
     } catch {
       $('#notice').textContent = 'Microphone access was blocked or no mic was found. Allow mic in the address bar and retry.'
       return
@@ -609,6 +706,7 @@ bind('#voice-in', async () => {
   rec.maxAlternatives = 1
   $('#notice').textContent = ''
   $('#voice-in').textContent = 'Listening…'
+  setVoiceStage('listening', 'Listening…', 'Speak your order clearly', micStream)
   messageInput.focus()
   let finalTranscript = ''
   rec.onresult = event => {
@@ -619,38 +717,49 @@ bind('#voice-in', async () => {
       else interim += chunk
     }
     const live = (finalTranscript + interim).trim()
-    if (live) messageInput.value = live
+    if (live) {
+      messageInput.value = live
+      $('#voice-sub').textContent = '“' + live + '”'
+    }
     if (finalTranscript.trim()) {
       const spoken = finalTranscript.trim()
       finalTranscript = ''
       app.speakReplies = true
       try { rec.stop() } catch {}
+      hideVoiceStage()
       send(spoken)
     }
   }
   rec.onerror = event => {
     const code = event?.error
     if (code === 'aborted') return
-    if (code === 'network' || code === 'service-not-allowed') {
+    if (micStream) { for (const t of micStream.getTracks()) t.stop(); micStream = null }
+    if (code === 'network' || code === 'service-not-allowed' || code === 'no-speech') {
       preferLocalVoice = true
       activeRec = null
       try { rec.abort() } catch {}
       startLocalVoice()
       return
     }
+    hideVoiceStage()
     const reasons = {
       'not-allowed': 'Microphone permission denied. Allow mic access in the address bar.',
-      'audio-capture': 'No working microphone detected on this device.',
-      'no-speech': 'No speech heard. Tap Mic and speak closer.'
+      'audio-capture': 'No working microphone detected on this device.'
     }
     $('#notice').textContent = reasons[code] || 'Could not capture voice input (' + (code || 'unknown') + '). Try typing instead.'
   }
   rec.onend = () => {
-    if (activeRec === rec) activeRec = null
+    if (micStream) { for (const t of micStream.getTracks()) t.stop(); micStream = null }
+    if (activeRec === rec) {
+      activeRec = null
+      if (!localRecorder) hideVoiceStage()
+    }
     if (!localRecorder) $('#voice-in').textContent = 'Mic'
   }
   try { rec.start() } catch {
+    if (micStream) { for (const t of micStream.getTracks()) t.stop(); micStream = null }
     activeRec = null
+    hideVoiceStage()
     $('#voice-in').textContent = 'Mic'
   }
 })

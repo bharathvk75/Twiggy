@@ -89,6 +89,15 @@
             </div>
             <div id="messages" role="log" aria-label="Conversation" aria-live="polite"></div>
           </div>
+          <div id="voice-stage" hidden aria-live="polite">
+            <div class="voice-orb" aria-hidden="true"><span></span><span></span></div>
+            <div class="voice-bars" id="voice-bars" aria-hidden="true"></div>
+            <div class="voice-meta">
+              <strong id="voice-label">Listening…</strong>
+              <span id="voice-sub" class="small">Speak your order clearly</span>
+            </div>
+            <button type="button" id="voice-stop" class="chip-btn">Stop</button>
+          </div>
           <form id="composer">
             <label for="message" class="visually-hidden">Message Genie</label>
             <input id="message" autocomplete="off" placeholder="Ask Genie…" maxlength="500" required>
