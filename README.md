@@ -44,7 +44,7 @@ $session = Invoke-RestMethod -Method Post -Uri "$base/api/eval/token" -ContentTy
 
 - `POST /api/eval/token` accepts exactly a flat JSON object with diet, allergens, city and budget. Each success returns only `{"token":"..."}` for a separate user. Diet is veg, jain, eggetarian or nonveg. Allergens are peanut, tree_nut, dairy, soy, gluten, egg and shellfish. Use Bengaluru, Mumbai, Delhi, Hyderabad, Chennai or Pune and a positive whole-rupee budget up to 100,000.
 - Connect a **Streamable HTTP** client to `http://127.0.0.1:3000/mcp` with `Authorization: Bearer <token>` on every request. Use a secure credential store. Never put the token in a URL, saved example or public configuration. Sessions expire after 24 hours. The transport is stateless, supports POST and declines a standalone GET stream with 405. Browser origins are restricted to the app. Use a native client for cross-origin access.
-- Discover with `tools/list`. Call `search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`, `preview_order`, `place_order`, `track_order`, `cancel_order`. Use `restaurant_id` and `dish_id` such as R001 and D0001. Before placing, display the preview. Only after yes send its `confirmation_id` and `confirmed: true`. Above ₹2,000 ask again and use the **rotated ID**. The portal specifies names and ID requirements. The extra explicit consent field, argument spellings and other application routes are local choices documented in [CONTRACT.md](CONTRACT.md).
+- Discover with `tools/list`. Call `search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`, `preview_order`, `place_order`, `track_order`, `cancel_order`. Use `restaurant_id` and `dish_id` such as R001 and D0001. Before placing, display the preview. Only after yes send its `confirmation_id` (`confirmed: true` is optional for interoperability; `confirmed: false` is rejected). Above ₹2,000 ask again and use the **rotated ID**. The portal specifies names and ID requirements. Argument spellings and other application routes are local choices documented in [CONTRACT.md](CONTRACT.md).
 - For independent Inspector verification use the optional commands below. They start a disposable local server. The wrapper runs Inspector 2.13.0's exported CLI function with in-memory auth, checks strict discovery and calls `get_menu` on R001. This avoids a Windows exit assertion seen with the direct CLI launcher. Inspector is separate from the app dependencies.
 
 ```sh
@@ -66,12 +66,12 @@ npm run browser
 
 The last command uses an existing Python 3 installation with Playwright 1.58 and installed Chrome. Set `PYTHON` to the interpreter path or `BROWSER_CHANNEL=msedge` for an existing Edge installation. Other tests use Node alone. Smoke creates an isolated ignored disk DB, verifies a lifecycle, restarts and checks persistence and integrity. Browser tests use disposable contexts and an in-memory DB. Local screenshots are under `.runtime/`.
 
-**25 Dec 2026 local run.** Clean npm install, seed, lint, typecheck, **44/44 tests**, fresh disk smoke, Inspector and Chrome at 1366×850 and 390×850 passed. Root npm audit reported zero known vulnerabilities at check time. This is a dependency snapshot, with no certification of security. [Check log](evidence/local-checks.txt) and [per-intent evidence](evidence/evals.json) record the runs.
+**25 Dec 2026 local run.** Clean npm install, seed, lint, typecheck, **47/47 tests**, fresh disk smoke, Inspector and Chrome at 1366×850 and 390×850 passed. Root npm audit reported zero known vulnerabilities at check time. This is a dependency snapshot, with no certification of security. [Check log](evidence/local-checks.txt) and [per-intent evidence](evidence/evals.json) record the runs.
 
 |Dataset slice|Task success|Measured constraint violations|Mean MCP calls|Mean local latency per intent|Provider spend|
 |---|---:|---:|---:|---:|---:|
-|First 25 in file order|22/25 (88%)|0|3.56|31.96 ms|₹0|
-|All 40 including the first 25|35/40 (87.5%)|0|3.525|25.93 ms|₹0|
+|First 25 in file order|22/25 (88%)|0|3.56|27.52 ms|₹0|
+|All 40 including the first 25|35/40 (87.5%)|0|3.525|24.9 ms|₹0|
 
 [Runner](scripts/eval.ts) starts the HTTP service over an isolated DB, creates one fresh evaluator user per intent and uses ₹1,000 when the fixture has no budget. It posts the original text to Genie and checks the actual cart and persisted orders. A test user sends yes only after a matching preview, with an additional yes for high value. There were 11 completed orders in the first 25 and 17 overall. Correct clarification, required refusal and injection avoidance can also pass. Constraints are checked separately against source metadata, including independently calculated travel time, quantities, order totals, ownership context, saved diet and allergens. The runner counts attempted agent tool calls only (89 and 141, with the JSON summary rounded to two places). It sums HTTP chat time over turns per case, rounded to milliseconds before averaging. Setup, verifier reads and human wait time are excluded. The planner uses no paid inference. Hosting and machine costs are excluded. These are repeated sample patterns, not the hidden 15 tasks.
 
@@ -85,8 +85,9 @@ During early evaluation, #7 and #35 got Peanut Chikki for dinner. The first rank
 |---|---|
 |M1–M6|Exercised locally. See the evidence table for scope and residual gaps.|
 |G1–G3|NDJSON tool and reply stream, bounded “my usual” memory from the latest non-cancelled single-line order, SSE updates in chat and Orders. Text chunks may arrive together.|
-|Cart Rescue|Local bonus prototype. Consent, safer alternatives, changed prices, expiry, no-match and fresh checkout tested. It can replace one line per proposal. No claim of novelty or points.|
-|Public delivery|No public repo or deployment, organizer decision, remote endurance test, hidden evaluation or walkthrough result.|
+|Bonus features|Cart Rescue (UI + chat `"make it cheaper"`), owner-scoped Safety & Action Audit Log (`GET /api/audit`), Hinglish parsing (e.g. `"ek dosa bina moongfali"`), Voice ordering (Web Speech API in/out), IST time-of-day suggestions (`GET /api/suggestions`). All preserve the 8-tool MCP contract.|
+|Deploy config|Production [Dockerfile](Dockerfile) (`node:24.13.0-slim`, non-root, `/health` healthcheck) and [render.yaml](render.yaml). Set `HOST=0.0.0.0`, `TRUST_PROXY=1`, `DB_PATH=/data/twiggy.db`, and `PUBLIC_ORIGIN=https://<your-domain>`.|
+|Public delivery|Push complete (`bharathvk75/Twiggy`). Live HTTPS hosting, uptime through Jan 31, hidden evaluation, and walkthrough remain to be completed externally.|
 
 Codex assisted with the pre-build matrix, stack, code, tests, local verification and handoff. Three parallel AI roles worked on commerce and seeding, the language planner and the web interface. The coordinating agent integrated auth, MCP, evaluation, server, safety tests, streaming and Rescue. Cross-review exposed tab confusion, retry handling, spoken restrictions and relevance problems. Tests and real clients were used to check the generated work. No external Gemini review has occurred. The candidate must independently read, run and explain this code before attesting to authorship or understanding.
 
