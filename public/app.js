@@ -501,9 +501,90 @@ function send(message) {
 submit('#composer', () => { app.speakReplies = false; send(messageInput.value.trim()) })
 const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition
 let activeRec = null
+let preferLocalVoice = !SpeechRecognitionAPI
+let localRecorder = null
+let whisperPipe = null
+
+async function getWhisper() {
+  if (whisperPipe) return whisperPipe
+  const { pipeline } = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.4.0/+esm')
+  whisperPipe = await pipeline('automatic-speech-recognition', 'Xenova/whisper-tiny.en', { dtype: 'q8' })
+  return whisperPipe
+}
+
+async function decodeAudio16k(blob) {
+  const Ctx = window.AudioContext || window.webkitAudioContext
+  const ctx = new Ctx({ sampleRate: 16000 })
+  try {
+    const decoded = await ctx.decodeAudioData(await blob.arrayBuffer())
+    return decoded.getChannelData(0)
+  } finally {
+    await ctx.close().catch(() => {})
+  }
+}
+
+async function startLocalVoice() {
+  if (localRecorder) {
+    try { localRecorder.stop() } catch {}
+    return
+  }
+  if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+    $('#notice').textContent = 'Voice recording is not supported in this browser. Type your order instead.'
+    return
+  }
+  let stream
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+  } catch {
+    $('#notice').textContent = 'Microphone access was blocked or no mic was found. Allow mic in the address bar and retry.'
+    return
+  }
+  const chunks = []
+  const recorder = new MediaRecorder(stream)
+  localRecorder = recorder
+  let stopped = false
+  const finishTimer = setTimeout(() => {
+    if (!stopped && recorder.state === 'recording') recorder.stop()
+  }, 12000)
+  recorder.ondataavailable = e => { if (e.data?.size) chunks.push(e.data) }
+  recorder.onstop = async () => {
+    stopped = true
+    clearTimeout(finishTimer)
+    localRecorder = null
+    for (const track of stream.getTracks()) track.stop()
+    $('#voice-in').textContent = 'Transcribing…'
+    $('#notice').textContent = 'Loading local speech model (first time only)…'
+    try {
+      const [pipe, audio] = await Promise.all([getWhisper(), decodeAudio16k(new Blob(chunks, { type: recorder.mimeType || 'audio/webm' }))])
+      const result = await pipe(audio)
+      const spoken = String(result?.text || '').replace(/\[.*?\]/g, '').trim()
+      if (!spoken) {
+        $('#notice').textContent = 'No speech heard. Tap Mic and speak closer.'
+        return
+      }
+      $('#notice').textContent = ''
+      messageInput.value = spoken
+      app.speakReplies = true
+      await send(spoken)
+    } catch {
+      $('#notice').textContent = 'Could not transcribe locally. Check your connection for first-time model download or type instead.'
+    } finally {
+      $('#voice-in').textContent = 'Mic'
+    }
+  }
+  $('#notice').textContent = 'Local voice mode: speak now, then tap Stop.'
+  $('#voice-in').textContent = 'Stop'
+  messageInput.focus()
+  recorder.start()
+}
+
 bind('#voice-in', async () => {
-  if (!SpeechRecognitionAPI) {
-    $('#notice').textContent = 'Voice input is not supported in this browser. Use Google Chrome or type your order.'
+  if (localRecorder) {
+    try { localRecorder.stop() } catch {}
+    return
+  }
+  if (preferLocalVoice) {
+    await startLocalVoice()
     return
   }
   if (activeRec) {
@@ -550,18 +631,23 @@ bind('#voice-in', async () => {
   rec.onerror = event => {
     const code = event?.error
     if (code === 'aborted') return
+    if (code === 'network' || code === 'service-not-allowed') {
+      preferLocalVoice = true
+      activeRec = null
+      try { rec.abort() } catch {}
+      startLocalVoice()
+      return
+    }
     const reasons = {
       'not-allowed': 'Microphone permission denied. Allow mic access in the address bar.',
-      'service-not-allowed': 'Speech recognition service is disabled in this browser. Try Chrome or type instead.',
       'audio-capture': 'No working microphone detected on this device.',
-      'no-speech': 'No speech heard. Tap Mic and speak closer.',
-      network: 'Browser speech recognition service is unreachable here (common in Brave/offline). Try Chrome or type instead.'
+      'no-speech': 'No speech heard. Tap Mic and speak closer.'
     }
     $('#notice').textContent = reasons[code] || 'Could not capture voice input (' + (code || 'unknown') + '). Try typing instead.'
   }
   rec.onend = () => {
     if (activeRec === rec) activeRec = null
-    $('#voice-in').textContent = 'Mic'
+    if (!localRecorder) $('#voice-in').textContent = 'Mic'
   }
   try { rec.start() } catch {
     activeRec = null

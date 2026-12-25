@@ -54,7 +54,7 @@ export function start(port=0,path=':memory:',host='127.0.0.1',origin?:string,tru
   app.disable('x-powered-by')
   app.use((_req,res,next)=>{
     res.set({
-      'Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
+      'Content-Security-Policy':"default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; connect-src 'self' https://cdn.jsdelivr.net https://huggingface.co https://*.hf.co; worker-src 'self' blob:; style-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
       'Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY',
       'Cache-Control':'no-store','Permissions-Policy':'camera=(), microphone=(self), geolocation=()'
     })
