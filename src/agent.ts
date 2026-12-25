@@ -139,6 +139,14 @@ async function turn(state: Conversation, profile: Profile, text: string, run: Ru
     const {cart} = await run('view_cart')
     return {kind:'cart', cart, text: cart.items.length ? 'Your current total is ₹' + cart.total + '.' : 'Your cart is empty.'}
   }
+  if (/^(?:please )?(?:reset|clear|forget) (?:chat |temporary )?(?:budget|eta|limits?)$/.test(text)) {
+    state.limits = {
+      diet: state.limits?.diet ?? profile.diet,
+      allergens: state.limits?.allergens ?? profile.allergens,
+      budget: profile.budget
+    }
+    return { kind: 'cart', text: 'Temporary budget and ETA limits cleared. Your saved profile (₹' + profile.budget + ', ' + state.limits.diet + ') still applies.' }
+  }
   const limits = readLimits(profile, text, state.limits)
   // A standalone restriction may be the answer to a clarifying question.
   state.limits = limits
@@ -155,7 +163,7 @@ async function turn(state: Conversation, profile: Profile, text: string, run: Ru
 
   const edit = text.match(/^(?:please )?(?:make (?:it|that|this|d\d{4})|set (?:quantity|d\d{4}) to|change (?:it|d\d{4}) to) (\d+|[a-z]+)(?: please)?$/)
   const remove = text.match(/^remove (?:the )?(.+?)(?: from (?:my |the )?cart)?$/)
-  if (edit || remove) {
+  if (edit && !['cheaper','milder'].includes(edit[1]!) || remove) {
     const {cart} = await run('view_cart')
     const selector = text.match(/\bd\d{4}\b/)?.[0] ?? remove?.[1]
     const matches = selector && !['it','that','this'].includes(selector)
@@ -174,7 +182,31 @@ async function turn(state: Conversation, profile: Profile, text: string, run: Ru
     return previewCart(run, state, updated.cart, limits)
   }
 
+  const cheaperRescue = /^(?:please )?(?:rescue (?:my |the )?cart|make (?:it|this|that|my cart) cheaper|cheaper option|find a cheaper swap)(?: (?:under|below|within) (?:₹|rs\.?|inr)?\s*(\d+))?$/.exec(text)
+  if (cheaperRescue) {
+    const {cart} = await run('view_cart')
+    if (!cart.items.length) return ask('Your cart is empty. Which dish or cuisine would you like?')
+    const targetCap = cheaperRescue[1] ? Math.min(limits.budget, Number(cheaperRescue[1])) : Math.min(limits.budget, cart.total - 1)
+    if (targetCap <= 0) return refuse('There is no safe cheaper dish within that budget.')
+    const sorted = [...cart.items].sort((a,b) => b.price * b.quantity - a.price * a.quantity)
+    const replace = sorted[0]!
+    const other = cart.items.filter(d => d.id !== replace.id)
+    const subtotal = cart.total - replace.price * replace.quantity
+    const maxUnit = Math.floor((targetCap - subtotal) / replace.quantity)
+    const opts = await candidates(run, profile, {
+      ...parseMeal('food'), browse: true
+    }, { ...limits, budget: targetCap }, maxUnit, other[0]?.restaurant_id, replace)
+    const cheaper = opts.filter(d => subtotal + d.price * replace.quantity < cart.total && subtotal + d.price * replace.quantity <= targetCap)
+    if (!cheaper.length) return refuse('No safe cheaper single-line swap fits under ₹' + targetCap + '. Your cart is unchanged.')
+    return {
+      kind: 'options', options: cheaper.slice(0, 3),
+      text: 'Open Cart Rescue to swap ' + replace.id + ' safely, or ask me to swap ' + replace.id + ' for one of these dish IDs.'
+    }
+  }
+
+  const makeSwap = text.match(/^(?:please )?make (?:(?:the|my) )?(.+?) (less spicy|milder)$/)
   const swap = text.match(/^(?:please )?(?:swap|replace|switch|change) (?:(.+?) )?(?:to|with|for) (.+)$/)
+    ?? (makeSwap ? [makeSwap[0], makeSwap[1], 'something less spicy'] as unknown as RegExpMatchArray : null)
   if (!swap && /\b(?:swap|replace|switch|change)\b/.test(text))
     return ask('What should I replace it with? For example, say “swap D0001 for D0003”.')
   const target = swap?.[2] ?? text

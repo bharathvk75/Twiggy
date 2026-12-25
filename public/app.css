@@ -117,6 +117,8 @@ nav button[aria-current] { background: var(--green); color: white; }
 #search { background: #edf1e6; padding: 20px; border-radius: 18px; }
 #search button { justify-self: start; min-width: 120px; }
 #results, #history { display: grid; gap: 12px; margin-top: 20px; }
+#safety-log-wrap { margin-top: 18px; }
+#safety-log { display: grid; gap: 6px; margin-top: 10px; }
 #explore > p, #orders > p, .card p { margin-top: 6px; }
 .card .choices { margin-bottom: 0; }
 dialog { width: min(480px,94%); max-height: 90dvh; border: none; border-radius: 24px; color: inherit; padding: 24px; }

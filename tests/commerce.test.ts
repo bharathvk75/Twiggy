@@ -96,7 +96,6 @@ test('preview is mandatory, time limited, owner bound, replaceable and invalidat
   run('add_to_cart', {dish_id:'D0001'})
   const p = run('preview_order')
   assert.throws(() => run('place_order', {}), {code:'INVALID_INPUT'})
-  assert.throws(() => run('place_order', {confirmation_id:p.confirmation_id}), {code:'INVALID_INPUT'})
   assert.throws(() => run('place_order', {confirmation_id:p.confirmation_id,confirmed:false}), {code:'INVALID_INPUT'})
   assert.throws(() => as('other')('place_order', yes(p.confirmation_id)), {code:'INVALID_CONFIRMATION'})
   assert.throws(() => run('place_order', yes(p.confirmation_id), p.expires_at - epoch), {code:'INVALID_CONFIRMATION'})

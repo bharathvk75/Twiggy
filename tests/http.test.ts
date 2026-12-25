@@ -81,7 +81,7 @@ test('preview revocation, missing consent, replay and order ownership on HTTP an
   try{
     await tool(a,'add_to_cart',{dish_id:'D0001'})
     const old=await preview()
-    assert.equal((await tool(a,'place_order',{confirmation_id:old.confirmation_id})).status,400)
+    assert.equal((await tool(a,'place_order',{confirmation_id:old.confirmation_id,confirmed:false})).status,400)
     await request('/api/profile',{...profile,address:'Another address'},a,{},'PUT')
     assert.equal((await tool(a,'place_order',{confirmed:true,confirmation_id:old.confirmation_id})).status,409)
     const consent={confirmed:true,confirmation_id:(await preview()).confirmation_id}
@@ -172,4 +172,48 @@ test('streaming chat emits real calls and text before final preview, memory rech
   await tool(t,'add_to_cart',{dish_id:'D0001',quantity:0,mode:'set'})
   await request('/api/profile',{...profile,diet:'jain'},t,{},'PUT')
   assert.equal((await say(t,'my usual')).kind,'refuse')
+})
+
+test('health bypasses host check, audit log isolates owners, and place_order accepts confirmation_id alone',async()=>{
+  const http=await import('node:http')
+  const url=new URL(app.base)
+  const status=await new Promise<number|undefined>((resolve,reject)=>{
+    const req=http.request({hostname:url.hostname,port:url.port,path:'/health',method:'GET',headers:{host:'internal-probe:3000'}},
+      res=>{res.resume();res.on('end',()=>resolve(res.statusCode))})
+    req.on('error',reject);req.end()
+  })
+  assert.equal(status,200)
+  const a=await fresh(2000),b=await fresh(2000)
+  assert.equal((await tool(a,'add_to_cart',{dish_id:'D0002'})).status,409)
+  await tool(a,'add_to_cart',{dish_id:'D0001'})
+  const p=await (await tool(a,'preview_order')).json() as {confirmation_id:string}
+  const placed=await tool(a,'place_order',{confirmation_id:p.confirmation_id})
+  assert.equal(placed.status,200)
+  const auditA=await (await request('/api/audit',undefined,a)).json() as {events:{event:string,detail:string}[]}
+  const auditB=await (await request('/api/audit',undefined,b)).json() as {events:{event:string,detail:string}[]}
+  assert.ok(auditA.events.some(e=>e.event==='TOOL_BLOCKED'&&e.detail.includes('DIET')))
+  assert.ok(auditA.events.some(e=>e.event==='ORDER_PLACED'))
+  assert.equal(auditB.events.length,0)
+})
+
+test('chat allows explicit budget reset, paraphrase less-spicy swap, and cheaper rescue',async()=>{
+  const f=await fresh(1000)
+  assert.equal((await say(f,'something spicy under 200')).kind,'preview')
+  const blocked=await say(f,'add D0001')
+  assert.equal(blocked.kind,'refuse')
+  assert.equal((await say(f,'reset budget')).kind,'cart')
+  await tool(f,'add_to_cart',{dish_id:(await (await tool(f,'view_cart')).json() as {cart:{items:{id:string}[]}}).cart.items[0].id,mode:'set',quantity:0})
+  const d1=await say(f,'add D0001')
+  assert.equal(d1.kind,'preview')
+  assert.equal(d1.cart?.total,343)
+  const cheaper=await say(f,'make it cheaper')
+  assert.equal(cheaper.kind,'options')
+  assert.ok((cheaper.options?.length??0)>0)
+  const delhi=(await (await request('/api/eval/token',{city:'Delhi',diet:'veg',allergens:[],budget:415})).json() as {token:string}).token
+  await say(delhi,'add D0051')
+  await say(delhi,'add D0072')
+  const milder=await say(delhi,'make the paneer less spicy')
+  assert.equal(milder.kind,'preview')
+  assert.equal(milder.cart?.total,415)
+  assert.equal(milder.cart?.items.find(i=>i.id!=='D0051')?.spice_level,3)
 })

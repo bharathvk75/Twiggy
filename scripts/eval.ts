@@ -86,7 +86,7 @@ async function measure(intent:typeof intents[number]){
 const rows:Awaited<ReturnType<typeof measure>>[]=[]
 function summary(n:number){
   const sample=rows.slice(0,n)
-  const mean=(key:'calls'|'ms')=>Number((sample.reduce((s,r)=>s+r[key],0)/sample.length).toFixed(2))
+  const mean=(key:'calls'|'ms')=>Math.round((sample.reduce((s,r)=>s+r[key],0)/sample.length)*1000)/1000
   return {n:sample.length,passed:sample.filter(r=>r.pass).length,failed:sample.filter(r=>!r.pass).map(r=>r.id),
     violations:sample.reduce((s,r)=>s+r.violations.length,0),averageCalls:mean('calls'),averageMs:mean('ms'),providerCostINR:0}
 }

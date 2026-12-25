@@ -96,6 +96,11 @@
           <div class="between"><h1>Orders</h1><button id="refresh">Refresh</button></div>
           <p id="updates" role="status">Checking simulated deliveries…</p>
           <div id="history" aria-live="polite"></div>
+          <details id="safety-log-wrap" class="panel">
+            <summary>Safety &amp; action log</summary>
+            <p class="small">Server-enforced checks for this account (blocked unsafe edits, previews, confirmations and orders).</p>
+            <div id="safety-log" aria-live="polite"></div>
+          </details>
         </section>
       </div>
       <aside id="basket" aria-label="Your cart">

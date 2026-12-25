@@ -53,20 +53,25 @@ export function unverifiedRestriction(text: string) {
   return /\b(?:vegan|keto|halal|kosher|calories|diabetic|low sodium)\b/.test(text) || exclusions(text).unknown
 }
 
-export function readLimits(profile: Profile, text: string, previous?: Limits): Limits {
+export function readLimits(profile: Profile, text: string, previous?: Limits, options?: { freshBudgetEta?: boolean }): Limits {
   text = normalize(text)
   const food = text.replace(/\bnon[ -]?veg(etarian)?\b/g, '')
   const diet = /\bjain\b/.test(food) ? 'jain' : /\bveg(etarian)?\b|\b(?:no|without|avoid|exclude|eat|have) meat\b|\bmeat[ -]free/.test(food) ? 'veg'
     : /\beggetarian\b/.test(food) ? 'eggetarian' : 'nonveg'
   const allergies = new Set([...profile.allergens, ...(previous?.allergens ?? []), ...exclusions(text).names])
-  let budget = Math.min(profile.budget, previous?.budget ?? Infinity)
+  let explicitBudget: number | undefined
   for (const match of text.matchAll(/\b(under|below|less than|within|up to|max(?:imum)?|budget|at most|no more than|(?:do not|don['’]t) (?:exceed|spend more than))(?: (?:price|budget|limit))?(?: (?:is|of))?\s*[:=]?\s*(?:₹|rs\.?|inr)?\s*(\d+)\b(?!\s*(?:mins?|minutes?|stars?))/g)) {
-    budget = Math.min(budget, Number(match[2]) - (['under', 'below', 'less than'].includes(match[1]!) ? 1 : 0))
+    const val = Number(match[2]) - (['under', 'below', 'less than'].includes(match[1]!) ? 1 : 0)
+    explicitBudget = Math.min(explicitBudget ?? Infinity, val)
   }
   const suffix = text.match(/\b(\d+)\s*(?:rupees?|rs\.?|inr)?\s*(?:max(?:imum)?|budget|or less|only)\b/)
-  if (suffix) budget = Math.min(budget,Number(suffix[1]))
+  if (suffix) explicitBudget = Math.min(explicitBudget ?? Infinity, Number(suffix[1]))
+  const prevBudget = options?.freshBudgetEta ? undefined : previous?.budget
+  const budget = Math.min(profile.budget, explicitBudget ?? prevBudget ?? Infinity)
   const etaMatch = text.match(/(?:(under|below|less than) )?(\d+)\s*(?:mins?|minutes?)\b/)
-  const eta = Math.min(previous?.eta ?? Infinity, etaMatch ? Number(etaMatch[2]) - (etaMatch[1] ? 1 : 0) : Infinity)
+  const explicitEta = etaMatch ? Number(etaMatch[2]) - (etaMatch[1] ? 1 : 0) : undefined
+  const prevEta = options?.freshBudgetEta ? undefined : previous?.eta
+  const eta = Math.min(explicitEta ?? prevEta ?? Infinity, Infinity)
   return {
     diet: diets[Math.min(...[profile.diet, diet, previous?.diet ?? 'nonveg'].map(d => diets.indexOf(d as Profile['diet'])))]!,
     allergens: [...allergies], budget,

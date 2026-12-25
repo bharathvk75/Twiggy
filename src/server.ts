@@ -12,6 +12,7 @@ import { serveMcp } from './mcp.ts'
 import { connect } from './client.ts'
 import { chat, resetChat, activeLimits, revokeChatPreview } from './agent.ts'
 import { initRescue, suggest, applySwap } from './rescue.ts'
+import { initAudit, logAudit, listAudit } from './audit.ts'
 
 function bearer(req:Request) {
   return req.get('authorization')?.match(/^Bearer ([\w-]{43})$/i)?.[1]??''
@@ -30,14 +31,16 @@ function limits() {
     buckets.set(key,count)
   }
 }
-export function start(port=0,path=':memory:',host='127.0.0.1',origin?:string){
+export function start(port=0,path=':memory:',host='127.0.0.1',origin?:string,trustProxy?:string|number|boolean){
   const db=new DatabaseSync(path)
   db.exec('PRAGMA journal_mode=WAL')
   seed(db)
   auth.initAuth(db)
   initCommerce(db)
   initRescue(db)
+  initAudit(db)
   const app=express(), server=createServer(app), limit=limits()
+  if(trustProxy!==undefined) app.set('trust proxy',trustProxy)
   const busy=new Set<string>()
   const streams=new Map<Response,string>()
   const contexts=new Map<string,string>()
@@ -49,13 +52,18 @@ export function start(port=0,path=':memory:',host='127.0.0.1',origin?:string){
   const secure=origin?.startsWith('https://')??false
   const cookieSettings={httpOnly:true,secure,sameSite:'strict' as const,path:'/'}
   app.disable('x-powered-by')
-  app.use((req,res,next)=>{
+  app.use((_req,res,next)=>{
     res.set({
       'Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
       'Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY',
       'Cache-Control':'no-store','Permissions-Policy':'camera=(), microphone=(), geolocation=()'
     })
     if(secure) res.set('Strict-Transport-Security','max-age=31536000')
+    next()
+  })
+  // Health checks from internal load balancers may carry a non-public Host header.
+  app.get('/health',(_req,res)=>{ db.prepare('SELECT 1').get();res.json({ok:true}) })
+  app.use((req,_res,next)=>{
     const allowed=[base,base.replace('127.0.0.1','localhost'),...(origin?[origin]:[])]
     if(!allowed.some(url=>new URL(url).host===req.get('host')) ||
         (req.get('origin')&&!allowed.includes(req.get('origin')!)))
@@ -64,7 +72,6 @@ export function start(port=0,path=':memory:',host='127.0.0.1',origin?:string){
     next()
   })
   app.use(express.json({limit:'16kb',inflate:false}))
-  app.get('/health',(_req,res)=>{ db.prepare('SELECT 1').get();res.json({ok:true}) })
   app.post('/api/eval/token',(req,res)=>{
     limit('eval:'+req.ip,100)
     res.json(auth.fresh(db,req.body))
@@ -84,8 +91,23 @@ export function start(port=0,path=':memory:',host='127.0.0.1',origin?:string){
   function execute(token:string,name:ToolName,raw:unknown) {
     if(!Object.hasOwn(inputs,name)) throw new Failure('UNKNOWN_TOOL','Unknown tool.',404)
     const {user,profile}=auth.current(db,token)
-    const args=validate<Record<string,unknown>>(inputs[name],raw)
-    return outputs[name].parse(commerce(db,user,profile,name,args)) as ToolResult
+    try {
+      const args=validate<Record<string,unknown>>(inputs[name],raw)
+      const result=outputs[name].parse(commerce(db,user,profile,name,args)) as ToolResult
+      if(name==='preview_order' && 'cart' in result && 'requires_second_yes' in result)
+        logAudit(db,user,'PREVIEW_ISSUED','₹'+result.cart.total+' · '+result.cart.eta_minutes+' min'+(result.requires_second_yes?' · requires second yes':''))
+      if(name==='place_order' && 'needs_second_yes' in result)
+        logAudit(db,user,'HIGH_VALUE_STEP_UP','Rotated confirmation ID for order above ₹2,000')
+      if(name==='place_order' && 'order' in result && result.order)
+        logAudit(db,user,'ORDER_PLACED',result.order.order_id+' · ₹'+result.order.cart.total)
+      if(name==='cancel_order' && 'order' in result && result.order)
+        logAudit(db,user,'ORDER_CANCELLED',result.order.order_id)
+      return result
+    } catch(err) {
+      if(err instanceof Failure && ['DIET','ALLERGEN','BUDGET','CLOSED','OUTSIDE_CITY','INVALID_CONFIRMATION','STALE_PREVIEW','NOT_CANCELLABLE','MIXED_RESTAURANTS','STALE_CART'].includes(err.code))
+        logAudit(db,user,'TOOL_BLOCKED',name+' · '+err.code)
+      throw err
+    }
   }
   app.all('/mcp',async(req,res)=>{
     if(req.method!=='POST') { res.set('Allow','POST').status(405).end(); return }
@@ -106,7 +128,12 @@ export function start(port=0,path=':memory:',host='127.0.0.1',origin?:string){
     if(busy.has(user)) throw new Failure('BUSY','Wait for the current chat turn.',409)
     const result=applySwap(db,user,profile,req.body,activeLimits(user))
     revokeChatPreview(user)
+    logAudit(db,user,'RESCUE_SWAP_APPLIED','Cart updated to ₹'+result.cart.total+' · fresh preview required')
     res.json(result)
+  })
+  app.get('/api/audit',(_req,res)=>{
+    const {user}=auth.current(db,res.locals.token)
+    res.json({events:listAudit(db,user)})
   })
   app.get('/api/orders',(_req,res)=>res.json({orders:listOrders(db,auth.current(db,res.locals.token).user)}))
   app.get('/api/orders/events',(_req,res)=>{
@@ -149,6 +176,7 @@ export function start(port=0,path=':memory:',host='127.0.0.1',origin?:string){
       db.exec('COMMIT')
     } catch(e) { db.exec('ROLLBACK');throw e }
     clearContext(user)
+    logAudit(db,user,'PROFILE_UPDATED',profile.city+' · '+profile.diet+' · ₹'+profile.budget)
     res.json(profile)
   })
   app.post('/api/chat',async(req,res)=>{
@@ -175,7 +203,10 @@ export function start(port=0,path=':memory:',host='127.0.0.1',origin?:string){
       if(contexts.size>=2000) clearContext(contexts.keys().next().value!)
       contexts.set(user,context)
     }
-    if(/^(no|stop|never ?mind|cancel)[.!]?$/i.test(message)) invalidatePreview(db,user)
+    if(/^(no|stop|never ?mind|cancel)[.!]?$/i.test(message)) {
+      invalidatePreview(db,user)
+      logAudit(db,user,'CHAT_DECLINED','Pending preview invalidated by user')
+    }
     if(tab && /^yes[.?!]*$/i.test(message) && (!confirmation_id ||
         !db.prepare('SELECT 1 FROM approvals WHERE owner=? AND challenge=? AND expires>?')
           .get(user,confirmation_id,Date.now()))) {
@@ -226,9 +257,11 @@ export function start(port=0,path=':memory:',host='127.0.0.1',origin?:string){
 if(import.meta.main){
   const origin=process.env.PUBLIC_ORIGIN
   const host=process.env.HOST??'127.0.0.1'
+  const rawTrust=process.env.TRUST_PROXY
+  const trustProxy=rawTrust===undefined?undefined:rawTrust==='true'?true:rawTrust==='false'?false:/^\d+$/.test(rawTrust)?Number(rawTrust):rawTrust
   if(!['127.0.0.1','0.0.0.0'].includes(host)|| (host==='0.0.0.0'&&!origin?.startsWith('https://')) ||
       (origin&&new URL(origin).origin!==origin)) throw new Error('Check HOST and PUBLIC_ORIGIN. Public binding requires an HTTPS origin.')
-  const app=await start(Number(process.env.PORT??3000),process.env.DB_PATH??'twiggy.db',host,origin)
+  const app=await start(Number(process.env.PORT??3000),process.env.DB_PATH??'twiggy.db',host,origin,trustProxy)
   console.log('Twiggy Chaccy ready at '+(origin||app.base))
   for(const sig of ['SIGTERM','SIGINT']) process.once(sig,()=>void app.close())
 }

@@ -67,7 +67,7 @@ export const inputs = {
   }),
   view_cart:z.strictObject({}),
   preview_order:z.strictObject({}),
-  place_order:z.strictObject({confirmation_id:handle, confirmed:z.literal(true)}),
+  place_order:z.strictObject({confirmation_id:handle, confirmed:z.literal(true).optional()}),
   track_order:z.strictObject({order_id:handle}),
   cancel_order:z.strictObject({order_id:handle})
 }

@@ -519,6 +519,18 @@ async function orders() {
   const response = await api('/orders')
   if (!response.orders.length) history.append(node('p', 'No orders yet. Your confirmed meals will appear here.'))
   for (const order of response.orders) history.append(orderCard(order))
+  const log = $('#safety-log')
+  if (log) {
+    log.replaceChildren()
+    try {
+      const {events: items} = await api('/audit')
+      if (!items.length) log.append(node('p', 'No safety events recorded yet.', 'small'))
+      for (const item of items.slice(0, 20)) {
+        const when = new Date(item.created).toLocaleTimeString('en-IN')
+        log.append(node('p', when + ' · ' + item.event.replaceAll('_', ' ') + ' — ' + item.detail, 'small'))
+      }
+    } catch { log.append(node('p', 'Could not load safety log.', 'small')) }
+  }
   const status = $('#updates')
   status.textContent = 'Simulated deliveries. Refresh for updates.'
   if (!$('#orders').hidden) watchOrders()
