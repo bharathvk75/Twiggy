@@ -1,4 +1,13 @@
 Local verification on Windows, Node 24.13.0. SQLite experimental warning expected.
+Setup summary from separate command runs
+npm ci --ignore-scripts --no-fund completed, 192 packages installed, 193 audited.
+npm audit --audit-level=low reported 0 vulnerabilities.
+npm audit --prefix .runtime/inspector --audit-level=low reported 0 vulnerabilities.
+The two source archives matched by SHA-256. All six extracted files matched the original ZIP byte for byte.
+Separate host check on loopback: GET /health ok, npm run client discovered 8 tools, placed, tracked and cancelled.
+An initial cross-sandbox process check timed out. The host check used an explicitly loopback-only process.
+Git pattern review of staged text and earlier revisions matched only password autocomplete labels.
+This limited check does not establish absence of all secrets or security flaws.
 npm run seed
 
 > twiggy-chaccy@1.0.0 seed

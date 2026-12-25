@@ -269,4 +269,3 @@ export function commerce(db: DatabaseSync, owner: string, p: Profile, name: Tool
     throw error
   }
 }
-

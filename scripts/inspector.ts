@@ -36,5 +36,3 @@ try {
   assert.equal(menu.structuredContent.dishes[0].id,'D0001')
   console.log('Inspector CLI passed: eight tools discovered, R001 returned 25 dishes starting at D0001.')
 } finally {await app.close()}
-
-

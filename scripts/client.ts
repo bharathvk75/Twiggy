@@ -36,4 +36,3 @@ export async function smoke(base:string) {
   } finally { await close() }
 }
 if(import.meta.main) await smoke('http://127.0.0.1:'+Number(process.env.PORT??3000))
-

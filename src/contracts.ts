@@ -94,4 +94,3 @@ export function validate<T>(schema:z.ZodType<T>, value:unknown): T {
   if(!result.success) throw new Failure('INVALID_INPUT','Check the supplied fields: '+result.error.issues.map(i=>i.path.join('.')||'body').join(', ').slice(0,130))
   return result.data
 }
-

@@ -32,4 +32,3 @@ export async function connect(base:string,token:string,trace:string[]=[]){
   }
   return {client,call,close:()=>client.close()}
 }
-

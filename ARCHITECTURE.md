@@ -1,0 +1,52 @@
+# How Twiggy Chaccy works
+
+```mermaid
+flowchart LR
+  B[Browser] -->|HttpOnly session| H[Express API]
+  H -->|POST /api/chat| A[Genie planner]
+  A -->|official SDK client over loopback| M[POST /mcp]
+  E[External MCP client] -->|bearer| M
+  E -->|POST /api/eval/token| H
+  M -->|validate and authorize| C[Commerce service]
+  H -->|/api/tools or Cart Rescue| C
+  C --> D[(SQLite on persistent disk)]
+  H -->|auth, profile, order memory| D
+  V[Validated v1 JSON and CSV] --> D
+  H -->|NDJSON chat and SSE status| B
+```
+
+One Node process hosts all three pieces. The browser and external clients share a catalog, users and commerce rules. Genie opens an official SDK client per turn and uses a fixed loopback URL constructed from the listening port. A request header cannot redirect its bearer. The browser does not hold a model key or an MCP bearer in JavaScript. Order history supplies the optional “my usual” hint. Every purchase action, including a repeat, goes back through MCP.
+
+## State and identity
+
+|Table|Key and purpose|
+|---|---|
+|restaurants, dishes|Immutable source IDs. The dish parent is a foreign key. Typed catalog attributes live in JSON, validated on seed and read. Catalog updates revoke affected previews.|
+|intents|Original numbered fixtures. The runtime planner never looks up expected answers.|
+|users, sessions|UUID, optional unique normalized email, random salt and scrypt verifier, profile JSON. Fresh evaluator users lack password login. Session stores only a token digest, owner FK and absolute expiry.|
+|carts, lines|One owner key per cart, monotonic version. Lines link owner and dish with quantity 1–50. Authenticated identity supplies the owner. The cart owner key is not a users FK, so service entry points must enforce identity.|
+|approvals|At most one challenge per owner. Unique random ID, fingerprint, expiry and second-consent flag.|
+|orders|Order ID, owner FK to cart, purchased snapshot, creation time and cancellation flag. Current status is derived from elapsed time.|
+|proposals|User-bound five-minute swap proposals. Store goals and a digest of the offered change, profile, constraints and original cart. A cart revision or profile update revokes proposals.|
+
+## Decision path
+
+1. Validate the session, body, allowed origin and host. The flat eval profile needs no address. Omitted coordinates use the configured centre of the selected city. Address text is a label, never geocoded.
+2. Read English food terms, quantities, exclusions and limits only from the user's message. A vague meal or multiple possible edit targets produces one question. An unsupported restriction or unavailable choice produces a refusal. The deterministic planner handles a bounded vocabulary. It never matches an intent number or runs instructions in catalog strings.
+3. Read the cart, search eligible restaurants and inspect up to five menus. Recheck individual items. Prefer the existing restaurant on swaps. A less-spicy replacement must have a strictly lower spice level. Tighter spoken constraints survive clarification, while saved profile limits are enforced on every write. Explicit IDs, eligible options and clarification avoid guessing at missing inventory.
+4. Apply one version-checked edit. Request a preview, render quantities, total and ETA, then wait. The tool trace streams during execution. Text is emitted in chunks only once the validated result is known. The UI waits for the final frame before enabling consent.
+5. Only a standalone affirmative “yes” advances checkout. Browser tabs submit the displayed challenge and a random tab ID. A tab or session switch clears pending conversational context. Simultaneous chat turns on one user return conflict. The optional plain JSON chat client without a tab header must avoid automatic retries of a yes.
+6. A failed tool never becomes an order receipt. On a network timeout check order history before retrying. Cancellation is available while PLACED or ACCEPTED. A two-second SSE poll of owner-scoped history emits changed status snapshots and revalidates the session each time.
+
+## Why checkout lives in code
+
+A prompt cannot protect the database from stale tabs, direct clients or races. Preview first checks the server's current catalog. It hashes the complete profile and quoted cart including version and prices, then records a random challenge for five minutes. Cart updates, profile changes, a new preview or catalog changes revoke old approvals. Placement uses an immediate SQLite transaction. It checks owner, ID, time, fresh quote, open status, city, allergens, diet, budget and fingerprint. Above ₹2,000 the first explicit confirmation returns a **different** challenge. Its expiry is unchanged. Only the next confirmation commits. A replay of the first ID cannot authorize the second step. Order insertion, cart emptying, version increment and approval consumption commit together. The service can enforce consent fields and sequencing. A third-party MCP assistant is responsible for actually asking its user.
+
+Cart Rescue is a separate HTTP feature so discovery stays at eight tools. It considers one replaced line at a time, includes unchanged lines in the budget and ETA, and keeps portions constant. A single-line cart may move restaurants. Other lines require the same restaurant. Rank same-restaurant offers first, then lower totals and ETAs. Return at most three. Applying requires an explicit consent flag and a matching proposal recomputed inside a write transaction. The swap consumes prior approvals and never places an order. Search-specific Rescue targets apply to that offer. Save long-term restrictions in the profile.
+
+## Trade-offs and operating limits
+
+- SQLite WAL plus synchronous short transactions simplifies races on one persistent instance. An in-memory session-context cache tracks up to 2,000 conversations for 30 minutes. Reload, restart, tab switch or logout may lose conversation context. Accounts, orders and carts persist. For horizontal scaling, move transactions to a shared database and coordinate chat state, limits and events.
+- Travel uses great-circle kilometres at 25 km/h rounded up, plus each dish's prep minutes. Same-store dishes prepare concurrently, so cart ETA is the maximum. Search advertises the cheapest price and fastest ETA among qualifying dishes, which can refer to different dishes. Delivery is simulated independently, advancing one stage every 30 seconds. No payment, real dispatch, live traffic or ingredient verification.
+- One-day random sessions, password hashing with scrypt, parameterized SQL, body limits, fixed-window throttles, CSP and same-origin browser access are implemented. No third-party scripts. Production must terminate TLS, preserve Host and Authorization, suppress credential/body logging, allow streaming, and protect the database volume. Authentication has no recovery, verification or MFA. Eval and demo accounts accumulate. Plan retention and monitoring before public use. Proxy IPs may share rate buckets. A single busy process or slow storage can stall all users.
+- The agent is a local rule-based tool planner. An LLM is suggested by the brief, with no provider mandated. This choice keeps costs predictable and prevents free-form tool output from driving execution. It limits paraphrase coverage and multilingual understanding. No medical safety claim is made. Unknown or incomplete food metadata cannot establish real-world allergen safety.
