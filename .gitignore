@@ -4,6 +4,7 @@ node_modules/
 *.db*
 *.sqlite*
 .runtime/
+.smoke-*/
 coverage/
 *.log
 __pycache__/

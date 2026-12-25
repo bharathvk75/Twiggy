@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { z } from 'zod'
 import { seed } from './seed.ts'
 import * as auth from './auth.ts'
-import { Failure, inputs, outputs, validate, type ToolName, type ToolResult } from './contracts.ts'
+import { Failure, inputs, outputs, validate, type ToolName, type ToolResult, type Reply } from './contracts.ts'
 import { initCommerce, commerce, listOrders, invalidatePreview } from './commerce.ts'
 import { serveMcp } from './mcp.ts'
 import { connect } from './client.ts'
@@ -39,6 +39,7 @@ export function start(port=0,path=':memory:',host='127.0.0.1',origin?:string){
   initRescue(db)
   const app=express(), server=createServer(app), limit=limits()
   const busy=new Set<string>()
+  const streams=new Map<Response,string>()
   const contexts=new Map<string,string>()
   function clearContext(user:string) {
     resetChat(user)
@@ -108,6 +109,28 @@ export function start(port=0,path=':memory:',host='127.0.0.1',origin?:string){
     res.json(result)
   })
   app.get('/api/orders',(_req,res)=>res.json({orders:listOrders(db,auth.current(db,res.locals.token).user)}))
+  app.get('/api/orders/events',(_req,res)=>{
+    const token=res.locals.token as string
+    const {user}=auth.current(db,token)
+    if(streams.size>=100 || [...streams.values()].filter(owner=>owner===user).length>=3)
+      throw new Failure('STREAM_LIMIT','Use Refresh to check your orders.',429)
+    res.set({'Content-Type':'text/event-stream','X-Accel-Buffering':'no'})
+    streams.set(res,user)
+    let previous='', ticks=0
+    function publish(){
+      try {
+        if(auth.current(db,token).user!==user || res.writableNeedDrain) return res.end()
+        const statuses=listOrders(db,user).map(({order_id,status})=>({order_id,status}))
+        const state=JSON.stringify(statuses)
+        if(previous!==state) res.write('data: '+state+'\n\n')
+        else if(++ticks%6===0) res.write(': keep-alive\n\n')
+        previous=state
+      } catch { res.end() }
+    }
+    const heartbeat=setInterval(publish,2000)
+    res.once('close',()=>{clearInterval(heartbeat);streams.delete(res)})
+    publish()
+  })
   app.post('/api/logout',(_req,res)=>{
     const {user}=auth.current(db,res.locals.token)
     clearContext(user)
@@ -136,6 +159,16 @@ export function start(port=0,path=':memory:',host='127.0.0.1',origin?:string){
     }),req.body)
     if(busy.has(user)) throw new Failure('BUSY','Please wait for the previous message.',409)
     const tab=validate(z.uuid().optional(),req.get('X-Genie-Chat'))
+    const trace:string[]=[]
+    const stream=req.get('accept')==='application/x-ndjson'
+    if(stream) res.set({'Content-Type':'application/x-ndjson; charset=utf-8','X-Accel-Buffering':'no'})
+    const emit=(event:unknown)=>{ if(stream&&!res.destroyed) res.write(JSON.stringify(event)+'\n') }
+    function finish(reply:Reply) {
+      if(!stream) return res.json({...reply,trace})
+      for(const delta of reply.text.match(/\S+\s*/gu)??[]) emit({type:'text',delta})
+      emit({type:'done',reply:{...reply,trace}})
+      res.end()
+    }
     const context=createHash('sha256').update(token+':'+(tab??'')).digest('hex')
     if(contexts.get(user)!==context) {
       clearContext(user)
@@ -146,16 +179,19 @@ export function start(port=0,path=':memory:',host='127.0.0.1',origin?:string){
     if(tab && /^yes[.?!]*$/i.test(message) && (!confirmation_id ||
         !db.prepare('SELECT 1 FROM approvals WHERE owner=? AND challenge=? AND expires>?')
           .get(user,confirmation_id,Date.now()))) {
-      res.json({kind:'ask',text:'Please preview the current cart again before confirming.',trace:[]})
+      finish({kind:'ask',text:'Please preview the current cart again before confirming.'})
       return
     }
     busy.add(user)
-    const trace:string[]=[]
     try {
       const session=await connect(base,token,trace)
       try {
-        const reply=await chat(user,profile,message,session.call)
-        res.json({...reply,trace})
+        const reply=await chat(user,profile,message,async(name,args)=>{
+          if(res.destroyed) throw new Failure('DISCONNECTED','Request interrupted.')
+          emit({type:'tool',name})
+          return session.call(name,args)
+        },()=>listOrders(db,user))
+        finish(reply)
       } finally { await session.close() }
     } finally { busy.delete(user) }
   })
@@ -180,6 +216,7 @@ export function start(port=0,path=':memory:',host='127.0.0.1',origin?:string){
       if(!addr||typeof addr==='string') throw new Error('TCP listener required')
       base='http://127.0.0.1:'+addr.port
       resolve({base,db,close:()=>new Promise<void>((done)=>{
+        for (const res of streams.keys()) res.end()
         server.close(()=>{db.close();done()})
         server.closeIdleConnections()
       })})

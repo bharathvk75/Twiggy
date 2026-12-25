@@ -14,15 +14,20 @@ function randomId() {
 }
 const chatId = randomId()
 const mobile = matchMedia('(max-width: 880px)')
+let events
 const dietNames = { veg: 'Vegetarian', jain: 'Jain', eggetarian: 'Eggetarian', nonveg: 'Non-vegetarian' }
 
-async function api(path, body, method = body ? 'POST' : 'GET') {
+async function api(path, body, method = body ? 'POST' : 'GET', onProgress) {
   const headers = body ? { 'Content-Type': 'application/json' } : {}
   if (path === '/chat') headers['X-Genie-Chat'] = chatId
+  if (onProgress) headers.Accept = 'application/x-ndjson'
   const res = await fetch('/api' + path, {
     method, headers, credentials: 'same-origin', signal: AbortSignal.timeout(30000),
     body: body ? JSON.stringify(body) : undefined
   })
+  if (res.ok && onProgress && res.headers.get('content-type')?.includes('application/x-ndjson')) {
+    return readReply(res.body, onProgress)
+  }
   const payload = res.status === 204 ? {} : await res.json()
   if (res.ok) return payload
   if (res.status === 401 && app.profile) signOut()
@@ -31,6 +36,35 @@ async function api(path, body, method = body ? 'POST' : 'GET') {
   throw err
 }
 const tool = (name, args = {}) => api('/tools/' + name, args)
+
+// TCP chunks may split both NDJSON records and UTF-8 characters. A partial
+// response never grants consent or enables checkout controls.
+async function readReply(body, onProgress) {
+  const reader = body.pipeThrough(new TextDecoderStream()).getReader()
+  let pending = ''
+  try {
+    while (true) {
+      const {value, done} = await reader.read()
+      pending += done ? '\n' : value
+      const records = pending.split('\n')
+      pending = records.pop()
+      for (const line of records) {
+        if (!line.trim()) continue
+        const event = JSON.parse(line)
+        if (event.type === 'done') return event.reply
+        if (event.type === 'error') {
+          const err = new Error(event.message || 'Could not complete this turn.')
+          err.status = 502
+          throw err
+        }
+        onProgress(event)
+      }
+      if (done) throw new Error('Incomplete chat response')
+    }
+  } finally {
+    reader.cancel().catch(() => {})
+  }
+}
 
 // Serialize mutations and never retry a checkout after an unknown result.
 async function perform(label, action) {
@@ -71,6 +105,7 @@ function switchAuth(signup) {
   if (signup) mountFields($('#signup-fields'))
 }
 function signOut() {
+  events?.close()
   modal.close()
   clearConfirmation()
   resetRescue()
@@ -99,7 +134,7 @@ async function enter(profile) {
     node('p', dietNames[profile.diet] + ' · ' + money(profile.budget) + ' limit'),
     node('p', profile.allergens.length ? 'Avoid ' + profile.allergens.map(allergenName).join(', ') : 'No allergens selected')
   )
-  const prompts = ['Something spicy under 300', 'A dessert under 150']
+  const prompts = ['Something spicy under 300', 'A dessert under 150', 'My usual']
   if (profile.city === 'Bengaluru') prompts.unshift('Add D0001')
   else prompts.unshift('Show options for lunch')
   $('#prompts').replaceChildren(...prompts.map(prompt => button(prompt, () => send(prompt))))
@@ -153,6 +188,8 @@ function showPage(page) {
   }
   $('#desk').classList.toggle('show-cart', page === 'basket')
   for (const name of ['chat','orders','explore']) $('#' + name).hidden = page !== name
+  if (page === 'chat' && $('.live-order')) watchOrders()
+  else if (page !== 'orders') events?.close()
   window.scrollTo(0, 0)
   if (page === 'chat') bottom()
 }
@@ -310,8 +347,39 @@ function bubble(text, user = false) {
   $('#messages').append(block)
   return block
 }
-function renderReply(reply) {
-  const block = bubble(reply.text)
+async function streamReply(payload) {
+  const block = bubble('')
+  const text = block.querySelector('p')
+  const progress = node('details', null, 'live-trace')
+  const summary = node('summary')
+  const tools = node('ol')
+  progress.open = true
+  progress.append(summary, tools)
+  block.classList.add('streaming')
+  try {
+    const reply = await api('/chat', payload, 'POST', event => {
+      if (event.type === 'tool') {
+        if (!tools.childElementCount) block.append(progress)
+        tools.append(node('li', event.name.replaceAll('_', ' ')))
+        summary.textContent = 'Tool trace · ' + tools.childElementCount
+      } else if (event.type === 'text') {
+        text.append(event.delta)
+      }
+      bottom()
+    })
+    progress.remove()
+    text.textContent = reply.text
+    renderReply(reply, block)
+    return reply
+  } catch (err) {
+    text.textContent = err.status ? err.message : 'Reply interrupted. Check your cart and orders before retrying.'
+    text.classList.add('issue')
+    throw err
+  } finally {
+    block.classList.remove('streaming')
+  }
+}
+function renderReply(reply, block) {
   if (reply.cart) renderCart(reply.cart)
   if (reply.options) {
     for (const dish of reply.options) {
@@ -327,7 +395,14 @@ function renderReply(reply) {
     const expiry = new Date(reply.preview.expires_at).toLocaleTimeString('en-IN')
     block.append(receipt(reply.preview.cart), node('p', 'Confirm by ' + expiry, 'small'), actions)
   }
-  if (reply.order) block.append(receipt(reply.order.cart), button('View orders', () => navigate('orders'), 'link'))
+  if (reply.order) {
+    const status = node('p', 'Last status · ' + reply.order.status, 'live-order small')
+    status.dataset.order = reply.order.order_id
+    status.dataset.status = reply.order.status
+    status.setAttribute('role', 'status')
+    block.append(receipt(reply.order.cart), status, button('View orders', () => navigate('orders'), 'link'))
+    watchOrders()
+  }
   if (reply.trace?.length) {
     const trace = node('details')
     const steps = node('ol')
@@ -350,8 +425,7 @@ function send(message) {
     messageInput.value = ''
     bottom()
     try {
-      const reply = await api('/chat', payload)
-      renderReply(reply)
+      const reply = await streamReply(payload)
       if (!reply.cart || reply.order) await loadCart()
     } finally {
       bottom()
@@ -418,6 +492,8 @@ function orderCard(order) {
   const state = order.status.toLowerCase().replaceAll('_', ' ')
   const card = group('card', node('h3', state[0].toUpperCase() + state.slice(1)),
     node('p', new Date(order.created_at).toLocaleString('en-IN') + ' · ' + order.order_id, 'small'), receipt(order.cart))
+  card.dataset.order = order.order_id
+  card.dataset.status = order.status
   function update(action) {
     return perform('Checking order…', async () => {
       const result = await tool(action, {order_id: order.order_id})
@@ -437,11 +513,49 @@ function orderCard(order) {
   return card
 }
 async function orders() {
+  events?.close()
   const history = $('#history')
   history.replaceChildren()
   const response = await api('/orders')
   if (!response.orders.length) history.append(node('p', 'No orders yet. Your confirmed meals will appear here.'))
   for (const order of response.orders) history.append(orderCard(order))
+  const status = $('#updates')
+  status.textContent = 'Simulated deliveries. Refresh for updates.'
+  if (!$('#orders').hidden) watchOrders()
+}
+// Chat and order history share a single authenticated stream per tab.
+function watchOrders() {
+  if (!window.EventSource || (events && events.readyState !== EventSource.CLOSED)) return
+  const history = $('#history')
+  const status = $('#updates')
+  const stream = new EventSource('/api/orders/events')
+  events = stream
+  stream.onmessage = event => {
+    if (events !== stream || stream.readyState === EventSource.CLOSED) return
+    const incoming = JSON.parse(event.data)
+    for (const badge of document.querySelectorAll('.live-order')) {
+      const latest = incoming.find(order => order.order_id === badge.dataset.order)
+      if (!latest) continue
+      badge.dataset.status = latest.status
+      const label = 'Live status · ' + latest.status.replaceAll('_', ' ')
+      if (badge.textContent !== label) badge.textContent = label
+    }
+    if ($('#orders').hidden) return
+    status.textContent = 'Live updates on · Simulated deliveries'
+    const current = [...history.querySelectorAll('[data-order]')]
+    if (incoming.length !== current.length || incoming.some((o,i) =>
+      current[i].dataset.order !== o.order_id || current[i].dataset.status !== o.status)) {
+      if (!app.busy) perform('Updating orders…', orders)
+    }
+  }
+  stream.onerror = () => {
+    stream.close()
+    if (events !== stream) return
+    status.textContent = 'Live updates paused. Refresh to reconnect.'
+    for (const badge of document.querySelectorAll('.live-order')) {
+      badge.textContent = 'Updates paused · Last status ' + badge.dataset.status.replaceAll('_', ' ')
+    }
+  }
 }
 bind('#refresh', () => perform('Refreshing orders…', orders))
 

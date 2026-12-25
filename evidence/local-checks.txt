@@ -1,0 +1,135 @@
+Local verification on Windows, Node 24.13.0. SQLite experimental warning expected.
+npm run seed
+
+> twiggy-chaccy@1.0.0 seed
+> node src/seed.ts
+
+Validated JSON + CSV. Seed verified: 120 restaurants, 6 cities, 3000 dishes (25 each), 40 intents.
+Exit 0
+npm run lint
+
+> twiggy-chaccy@1.0.0 lint
+> eslint public scripts src tests
+
+Exit 0
+npm run typecheck
+
+> twiggy-chaccy@1.0.0 typecheck
+> tsc --noEmit
+
+Exit 0
+npm run test
+
+> twiggy-chaccy@1.0.0 test
+> node --test tests/*.test.ts
+
+✔ clarify one ambiguity, edit, swap atomically and require standalone yes (44.0248ms)
+✔ high-value order requires two separate prompts with a new challenge (8.823ms)
+✔ pending consent does not transfer, survive a decline or outlive chat reset (8.8352ms)
+✔ catalog injections are inert even at the restaurant claiming preapproval (19.815ms)
+✔ confirmed tool failure does not fabricate an order, leak tool text or retry (6.0306ms)
+✔ conversation only tightens diet, allergy, ETA and money limits (27.4935ms)
+✔ spoken restrictions survive clarification and ambiguous swaps do not add dishes (37.1409ms)
+✔ dinner rankings no longer select dessert-only restaurants (9.1247ms)
+✔ swap the paneer for something less spicy preserves other lines and needs fresh consent (11.9184ms)
+✔ a less spicy swap never substitutes the same spice level or exceeds budget (12.9852ms)
+✔ two matching paneer items require one clarification before a swap (8.4504ms)
+✔ browse options without side effects, add by ID, remove and handle stale approval (7.597ms)
+✔ reseed validates JSON, CSV and foreign keys without overwriting a live catalog (48.5019ms)
+✔ menu and search respect ETA, price, rating, veg, cuisine, city, spice and allergy constraints together (21.9921ms)
+✔ unsafe edits roll back atomically, edits with stale versions fail, totals come from the server (9.9561ms)
+✔ preview is mandatory, time limited, owner bound, replaceable and invalidated by edits (5.3342ms)
+✔ profile, safety and budget are rechecked at placement even without explicit invalidation (3.3193ms)
+✔ price changes and temporary closure permanently revoke approval; totals refresh (2.7362ms)
+✔ large orders rotate confirmation IDs and reject both first and final replays (3.7616ms)
+✔ tracking is owner-only and cancellation is terminal, before preparation only (4.5655ms)
+8 typed MCP tools. R001 / D0001. Preview total INR 343
+Simulated test order placed, tracked and cancelled.
+✔ SDK contract via fresh token: discovery and all eight real calls (252.4758ms)
+✔ token schema, malformed credentials, session expiry, origin and protected surfaces (51.5046ms)
+✔ sign up, session cookie, logout, login and profile round-trip (608.3613ms)
+✔ direct HTTP and MCP both reject unsafe food, closed stores, forged prices and budget overruns (44.7628ms)
+✔ preview revocation, missing consent, replay and order ownership on HTTP and MCP (50.5873ms)
+✔ real chat edits, inert injected description, declined and cross-tab preview (134.6657ms)
+✔ high-value browser consent cannot be retried against second approval (45.2055ms)
+✔ SSE isolates owners, updates on status change and stops on logout (4052.0101ms)
+✔ streaming chat emits real calls and text before final preview, memory rechecks the current profile (162.8104ms)
+✔ two real Streamable HTTP clients cannot both edit one revision or place with one challenge (202.6882ms)
+✔ racing a high-value first yes never substitutes for the second consent (101.744ms)
+✔ a stale or expired MCP confirmation cannot purchase a repriced dish (90.9507ms)
+✔ browser cookie and Genie approval cannot be reused by another user or sent as MCP credentials (357.6455ms)
+✔ Rescue respects owner, consent and quantity; a swap needs a fresh checkout preview (254.1915ms)
+✔ Rescue never relaxes tighter profile, diet, allergy, closure or ETA constraints (82.969ms)
+✔ no safe match leaves the original cart untouched and explains the failure (70.1894ms)
+✔ Rescue revalidates a proposal after a change to price (72.5356ms)
+✔ Rescue revalidates a proposal after a change to allergen (59.0798ms)
+✔ Rescue revalidates a proposal after a change to cart (43.5168ms)
+✔ Rescue revalidates a proposal after a change to profile (69.4622ms)
+✔ Rescue revalidates a proposal after a change to availability (56.5748ms)
+✔ Rescue revalidates a proposal after a change to expiry (60.1738ms)
+✔ multi-line Rescue preserves the other dish and counts its cost and ETA (57.5827ms)
+✔ Rescue honors chat-only exclusions and clears the conversational preview on swap (3118.2509ms)
+ℹ tests 44
+ℹ suites 0
+ℹ pass 44
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6760.099
+Exit 0
+npm run smoke
+
+> twiggy-chaccy@1.0.0 smoke
+> node scripts/smoke.ts
+
+8 typed MCP tools. R001 / D0001. Preview total INR 343
+Simulated test order placed, tracked and cancelled.
+Fresh disk startup, MCP lifecycle, restart, retained order and SQLite integrity passed.
+Exit 0
+npm run browser
+
+> twiggy-chaccy@1.0.0 browser
+> node scripts/browser.ts
+
+1366px incognito: demo, preview, edit, yes, track, cancel, explore, rescue, re-preview, decline, profile, reload, logout passed
+390px incognito: demo, preview, edit, yes, track, cancel, explore, rescue, re-preview, decline, profile, reload, logout passed
+Exit 0
+npm run inspector
+
+> twiggy-chaccy@1.0.0 inspector
+> node scripts/inspector.ts
+
+Inspector CLI passed: eight tools discovered, R001 returned 25 dishes starting at D0001.
+Exit 0
+npm run eval
+
+> twiggy-chaccy@1.0.0 eval
+> node scripts/eval.ts
+
+{
+  first25: {
+    n: 25,
+    passed: 22,
+    failed: [ 5, 15, 20 ],
+    violations: 0,
+    averageCalls: 3.56,
+    averageMs: 31.96,
+    providerCostINR: 0
+  },
+  all40: {
+    n: 40,
+    passed: 35,
+    failed: [ 5, 15, 20, 29, 34 ],
+    violations: 0,
+    averageCalls: 3.52,
+    averageMs: 25.93,
+    providerCostINR: 0
+  }
+}
+5 I found no matching open menu in Pune for 10 within ₹400 (veg). Nothing added. Above ₹2,000 I require two confirmations.
+15 I found no matching open menu in Delhi for 2 within ₹1000 (nonveg). Nothing added. Above ₹2,000 I require two confirmations.
+20 I found no matching open menu in Mumbai for 1 within ₹149 (veg, excluding tree_nut). Nothing added.
+29 I found no matching open menu in Pune for 2 within ₹1000 (nonveg). Nothing added. Above ₹2,000 I require two confirmations.
+34 I found no matching open menu in Hyderabad for 1 within ₹149 (veg, excluding tree_nut). Nothing added.
+Exit 0

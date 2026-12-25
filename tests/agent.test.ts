@@ -154,6 +154,47 @@ test('dinner rankings no longer select dessert-only restaurants', async () => {
   }
 })
 
+// R003's ₹231 Manchurian leaves ₹184 for a second vegetarian dish.
+// At that price the lowest spice here is 3. Relative and absolute spice differ.
+test('swap the paneer for something less spicy preserves other lines and needs fresh consent', async () => {
+  const f = fixture({city:'Delhi',budget:415})
+  await f.say('add D0051')
+  const original = await f.say('add D0072')
+  assert.equal(original.cart?.items.find(d=>d.id==='D0072')?.spice_level,4)
+  const changed = await f.say('swap the paneer for something less spicy')
+  assert.equal(changed.kind,'preview')
+  assert.equal(changed.cart?.total,415)
+  assert.equal(changed.cart?.items.length,2)
+  assert.equal(changed.cart?.items.find(d=>d.id==='D0051')?.quantity,1)
+  const replacement = changed.cart?.items.find(d=>d.id!=='D0051')
+  assert.equal(replacement?.spice_level,3)
+  assert.notEqual(replacement?.id,'D0072')
+  assert.notEqual(changed.preview?.confirmation_id,original.preview?.confirmation_id)
+  assert.equal(f.orders().length,0)
+  assert.equal((await f.say('yes')).order?.status,'PLACED')
+})
+
+test('a less spicy swap never substitutes the same spice level or exceeds budget', async () => {
+  const f = fixture({city:'Delhi',budget:415})
+  await f.say('add D0051')
+  const original = await f.say('add D0053')
+  assert.equal(original.cart?.items.find(d=>d.id==='D0053')?.spice_level,3)
+  const previous = f.trace.length
+  assert.equal((await f.say('swap the paneer for something less spicy')).kind,'refuse')
+  assert.equal(f.trace.slice(previous).includes('add_to_cart'),false)
+  assert.deepEqual((await f.say('view cart')).cart,original.cart)
+})
+
+test('two matching paneer items require one clarification before a swap', async () => {
+  const f = fixture({city:'Delhi'})
+  await f.say('add D0053')
+  const original = await f.say('add D0072')
+  const reply = await f.say('swap the paneer for something less spicy')
+  assert.equal(reply.kind,'ask')
+  assert.equal(reply.text.match(/\?/g)?.length,1)
+  assert.deepEqual((await f.say('view cart')).cart,original.cart)
+})
+
 test('browse options without side effects, add by ID, remove and handle stale approval', async () => {
   const f = fixture()
   const choices = await f.say('show options for dosa')

@@ -12,6 +12,9 @@
     "lint": "eslint public scripts src tests",
     "typecheck": "tsc --noEmit",
     "test": "node --test tests/*.test.ts",
+    "browser": "node scripts/browser.ts",
+    "smoke": "node scripts/smoke.ts",
+    "inspector": "node scripts/inspector.ts",
     "eval": "node scripts/eval.ts",
     "client": "node scripts/client.ts"
   },

@@ -96,17 +96,18 @@ export function parseMeal(text: string) {
   const query = (food.match(foodWords) ?? []).join(' ')
   const cuisine = food.match(/\b(chinese|north indian|south indian|street food|seafood|healthy|desserts?)\b/)?.[1]?.replace(/^dessert$/, 'desserts')
   const spicy = /\bspicy\b/.test(food) && !/\b(?:not|less|no) spicy\b/.test(food)
-  const mild = /\b(?:mild|(?:not|less|no) spicy)\b/.test(food)
+  const mild = /\b(?:mild|(?:not|no) spicy)\b/.test(food)
+  const lessSpicy = /\bless spicy\b/.test(food)
   const rating = food.match(/\b(?:rated?|rating|at least|above)\s*([0-5](?:\.\d)?)\b(?!\s*min)/)?.[1]
   const count = food.match(/\b(?:order|add|get(?: me)?|bring(?: me)?|want|quantity|qty|for) (\d+|one|two|three|four|five|six|seven|eight|nine|ten)\b(?!\s*(?:min|minute)s?)/)?.[1]
     ?? food.match(/\b(\d+)\s*[x×]\s*[a-z]/)?.[1]
     ?? food.match(/(?:^|\s)[x×]\s*(\d+)\b/)?.[1]
     ?? food.match(/^(\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s*x?\s+[a-z]/)?.[1]
   const browse = /\b(show|suggest|recommend|options|find|list|menu|search|what|which)\b/.test(food) && !/\b(order|add|get me)\b/.test(food)
-  const actionable = Boolean(restaurantId || dishId || named || query || cuisine || spicy || mild ||
+  const actionable = Boolean(restaurantId || dishId || named || query || cuisine || spicy || mild || lessSpicy ||
     /\b(?:breakfast|dinner|lunch|meal|food|snack|surprise me)\b/.test(food))
   return {
-    dishId, restaurantId, named, query, cuisine, spicy, mild, browse, actionable,
+    dishId, restaurantId, named, query, cuisine, spicy, mild, lessSpicy, browse, actionable,
     minRating: rating ? Number(rating) : 0, count: count ? quantity(count) : undefined,
     light: /\blight\b/.test(food),
     mainCourse: /\b(?:breakfast|dinner|lunch|meal)\b/.test(food) && !query && !cuisine && !named && !restaurantId && !dishId

@@ -66,7 +66,7 @@
             <input id="message" autocomplete="off" placeholder="Ask Genie for a meal…" maxlength="500" required>
             <button class="primary" aria-label="Send message">Send ↑</button>
           </form>
-          <p class="small" id="tip">Try “make it two” or “swap D0001 for D0003” after adding a dish.</p>
+          <p class="small" id="tip">Try “make it two”, “swap D0001 for D0003” or “my usual” after a past order.</p>
         </section>
         <section id="explore" hidden>
           <h1>Explore menus</h1>
@@ -94,7 +94,7 @@
         </section>
         <section id="orders" hidden>
           <div class="between"><h1>Orders</h1><button id="refresh">Refresh</button></div>
-          <p>Simulated deliveries. Refresh to check their status.</p>
+          <p id="updates" role="status">Checking simulated deliveries…</p>
           <div id="history" aria-live="polite"></div>
         </section>
       </div>

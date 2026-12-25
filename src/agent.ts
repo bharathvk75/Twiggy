@@ -1,5 +1,5 @@
 import { Failure, outputs } from './contracts.ts'
-import type { CallTool, Cart, Dish, Preview, Profile, Reply, ToolName } from './contracts.ts'
+import type { CallTool, Cart, Dish, Preview, Profile, Reply, ToolName, Order } from './contracts.ts'
 import { compatible, normalize, parseMeal, quantity, readLimits, unverifiedRestriction } from './planner.ts'
 import type { Limits, Meal } from './planner.ts'
 
@@ -43,7 +43,7 @@ function tools(call: CallTool) {
 type Run = ReturnType<typeof tools>
 
 async function candidates(run: Run, profile: Profile, meal: Meal, limits: Limits,
-                          price: number, seller?: string, skipId?: string) {
+                          price: number, seller?: string, original?: Dish) {
   if (price <= 0) return []
   const query = meal.dishId || meal.restaurantId || meal.named || meal.query
   const { restaurants } = await run('search_restaurants', {
@@ -56,12 +56,14 @@ async function candidates(run: Run, profile: Profile, meal: Meal, limits: Limits
     (!seller || r.id === seller) && (!meal.restaurantId || r.id === meal.restaurantId) &&
     (!meal.named || r.name.toLowerCase() === meal.named) && (!meal.cuisine || r.cuisine.toLowerCase() === meal.cuisine))
   if (meal.light) eligible.sort((a,b) => Number(b.cuisine === 'Healthy') - Number(a.cuisine === 'Healthy'))
+  if (original) eligible.sort((a,b)=> Number(b.id===original.restaurant_id)-Number(a.id===original.restaurant_id))
   const choices: Dish[] = []
   for (const restaurant of eligible.slice(0, 5)) {
     const menu = await run('get_menu', { restaurant_id: restaurant.id })
     if (!menu.restaurant.is_open || menu.restaurant.id !== restaurant.id || menu.restaurant.city !== profile.city) continue
     for (const dish of menu.dishes) {
-      if (dish.restaurant_id !== restaurant.id || dish.id === skipId || dish.price > price || !compatible(dish, limits)) continue
+      if (dish.restaurant_id !== restaurant.id || dish.id === original?.id || dish.price > price || !compatible(dish, limits)) continue
+      if (meal.lessSpicy && (!original || dish.spice_level >= original.spice_level)) continue
       if (meal.dishId && dish.id !== meal.dishId) continue
       if (meal.query && !dish.name.toLowerCase().includes(meal.query)) continue
       if ((meal.spicy && dish.spice_level < 4) || (meal.mild && dish.spice_level > 2)) continue
@@ -106,12 +108,21 @@ async function consent(run: Run, state: Conversation, pending?: Preview): Promis
   return { kind: 'order', order: result.order, text: 'Order ' + result.order.order_id + ' · ' + result.order.status + '. Ask me to track it.' }
 }
 
-async function turn(state: Conversation, profile: Profile, text: string, run: Run): Promise<Reply> {
+async function turn(state: Conversation, profile: Profile, text: string, run: Run, history:()=>Order[]): Promise<Reply> {
   const pending = state.pending
   // A correction, ambiguous instruction, timeout or tool failure consumes the
   // conversational prompt. Only an isolated user "yes" can invoke place_order.
   state.pending = undefined
   if (text === 'yes') return consent(run, state, pending)
+  const usual = /^(?:order |add |get me )?(?:my usual|the usual|reorder|repeat my last order)(?: please)?$/.test(text)
+  if (usual) {
+    const last = history().find(o=>o.status!=='CANCELLED')
+    if(!last) return ask('You have no previous active or delivered order. What would you like?')
+    if(last.cart.items.length!==1) return ask('Your last order had several dishes. Which one would you like again?')
+    const line=last.cart.items[0]
+    // Reuse only the validated catalog ID and count, never old pricing or free text.
+    text='add '+line.quantity+' '+line.id.toLowerCase()
+  }
   if (/^(no|stop|never mind|nevermind|cancel)$/.test(text))
     return {kind: 'cart', text: 'Checkout stopped. Your cart is unchanged.'}
   if (/^(?:please )?(?:track|status|where is|where’s|where's|cancel)\b/.test(text)) {
@@ -171,7 +182,9 @@ async function turn(state: Conversation, profile: Profile, text: string, run: Ru
   if (!meal.actionable || /\b(?:or|either)\b/.test(target) || (target.match(/\bd\d{4}\b/g)?.length ?? 0) > 1)
     return ask('Which single dish or cuisine would you like?')
   const {cart} = await run('view_cart')
-  const source = swap?.[1]
+  if (usual && cart.items.length) return ask('Your cart already has items. Which dish should I change?')
+  if (meal.lessSpicy && !swap) return ask('Which dish would you like to swap for something less spicy?')
+  const source = swap?.[1]?.replace(/^(?:the|my) /,'')
   const original = swap && source && !['it','this','that'].includes(source)
     ? cart.items.filter(d => d.id.toLowerCase() === source || d.name.toLowerCase().includes(source))
     : cart.items
@@ -183,7 +196,7 @@ async function turn(state: Conversation, profile: Profile, text: string, run: Ru
   if (other.some(d => !compatible(d, limits))) return refuse('A cart item conflicts with those dietary or delivery limits. Please remove it first.')
   const subtotal = cart.total - (replace ? replace.price * replace.quantity : 0)
   const price = Math.floor((limits.budget - subtotal) / count)
-  const options = await candidates(run, profile, meal, limits, price, other[0]?.restaurant_id, replace?.id)
+  const options = await candidates(run, profile, meal, limits, price, other[0]?.restaurant_id, replace)
   if (!options.length) {
     const reasons = limits.allergens.length ? ', excluding ' + limits.allergens.join(', ') : ''
     const warning = count > 1 ? ' Above ₹2,000 I require two confirmations.' : ''
@@ -203,7 +216,7 @@ async function turn(state: Conversation, profile: Profile, text: string, run: Ru
   return previewCart(run, state, updated.cart, limits)
 }
 
-export async function chat(user: string, profile: Profile, message: string, call: CallTool): Promise<Reply> {
+export async function chat(user: string, profile: Profile, message: string, call: CallTool, history:()=>Order[]=()=>[]): Promise<Reply> {
   const state = conversation(user)
   try {
     const text = normalize(message)
@@ -211,7 +224,7 @@ export async function chat(user: string, profile: Profile, message: string, call
       state.pending = undefined
       return ask('I need an explicit confirmation. Can you request a fresh preview first?')
     }
-    return await turn(state, profile, text, tools(call))
+    return await turn(state, profile, text, tools(call),history)
   } catch (error) {
     // Never echo arbitrary tool errors or retry a possibly committed write.
     state.pending = undefined
