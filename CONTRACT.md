@@ -11,8 +11,9 @@ src/commerce.ts exports initCommerce(db:DatabaseSync):void and commerce(db:Datab
 - add_to_cart({dish_id,quantity?=1,mode?:'add'|'set'|'swap',replace_dish_id?,expected_version?}) → {cart:Cart}. set zero removes. swap atomic, single restaurant cart. Profile budget hard cap.
 - view_cart({}) → {cart:Cart}
 - preview_order({}) → Preview
-- place_order({confirmation_id,confirmed:true}) → {order:Order} or {needs_second_yes:true} on first consent above 2000; repeat same id with confirmed:true for second.
+- place_order({confirmation_id,confirmed:true}) → {order:Order} or {needs_second_yes:true,confirmation_id:string} on first consent above 2000; repeat with the newly rotated id with confirmed:true for second.
 - track_order({order_id}), cancel_order({order_id}) → {order:Order}
 - ToolResult is union of these results. CallTool = (name:ToolName,args:Record<string,unknown>)=>Promise<ToolResult> throwing Failure. 
 - src/agent.ts exports async chat(user:string,profile:Profile,message:string,call:CallTool):Promise<Reply>. Reply = {text:string,kind:'ask'|'refuse'|'preview'|'confirm_again'|'order'|'cart'|'options'|'error',cart?:Cart,order?:Order,preview?:Preview,options?:Dish[]}. Root adds trace:string[] and serializes chat per user, resets pending on profile edit via exported resetChat(user:string).
 - POST /api/signup {email,password,city,diet,allergens,budget,address,lat?,lng?}, /api/login {email,password} → {profile} + HttpOnly cookie. /api/logout POST {}. GET /api/profile → Profile, PUT same flat fields except credentials → Profile. POST /api/chat {message} → Reply + trace. POST /api/tools/<name> same args/results. GET /api/orders → {orders:Order[]}. All protected routes support bearer. Errors {error:{code,message}}. No secrets to JS.
+
