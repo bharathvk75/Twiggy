@@ -65,8 +65,10 @@ export function start(port=0,path=':memory:',host='127.0.0.1',origin?:string,tru
   app.get('/health',(_req,res)=>{ db.prepare('SELECT 1').get();res.json({ok:true}) })
   app.use((req,_res,next)=>{
     const allowed=[base,base.replace('127.0.0.1','localhost'),...(origin?[origin]:[])]
-    if(!allowed.some(url=>new URL(url).host===req.get('host')) ||
-        (req.get('origin')&&!allowed.includes(req.get('origin')!)))
+    const reqHost=(req.get('host')??'').toLowerCase().replace(/:(80|443)$/,'')
+    const reqOrigin=req.get('origin')?.toLowerCase().replace(/\/+$/,'')
+    if(!allowed.some(url=>new URL(url).host.toLowerCase()===reqHost) ||
+        (reqOrigin&&!allowed.some(url=>url.toLowerCase()===reqOrigin)))
       throw new Failure('ORIGIN','Unknown host or origin.',403)
     limit(req.ip??'unknown',2400)
     next()
@@ -269,8 +271,8 @@ export function start(port=0,path=':memory:',host='127.0.0.1',origin?:string,tru
   })
 }
 if(import.meta.main){
-  const origin=process.env.PUBLIC_ORIGIN
-  const host=process.env.HOST??'127.0.0.1'
+  const origin=(process.env.RENDER_EXTERNAL_URL||process.env.PUBLIC_ORIGIN||'').trim().replace(/\/+$/,'')||undefined
+  const host=(process.env.HOST??'127.0.0.1').trim()
   const rawTrust=process.env.TRUST_PROXY
   const trustProxy=rawTrust===undefined?undefined:rawTrust==='true'?true:rawTrust==='false'?false:/^\d+$/.test(rawTrust)?Number(rawTrust):rawTrust
   if(!['127.0.0.1','0.0.0.0'].includes(host)|| (host==='0.0.0.0'&&!origin?.startsWith('https://')) ||
