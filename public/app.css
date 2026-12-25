@@ -431,10 +431,8 @@ nav button[aria-current] { background: var(--iris); color: #F2ECFF; font-weight:
 dialog[open] { transform-origin: center; animation: gateIn 220ms var(--ease-enter) both; }
 #explore-chips { margin: 14px 0 6px; }
 #explore-chips [aria-pressed="true"] { background: var(--iris); color: #F2ECFF; border-color: transparent; }
-#explore, #orders, #basket, #conversation { scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
-#explore::-webkit-scrollbar, #orders::-webkit-scrollbar, #basket::-webkit-scrollbar, #conversation::-webkit-scrollbar { width: 4px; }
-#explore::-webkit-scrollbar-track, #orders::-webkit-scrollbar-track, #basket::-webkit-scrollbar-track, #conversation::-webkit-scrollbar-track { background: transparent; }
-#explore::-webkit-scrollbar-thumb, #orders::-webkit-scrollbar-thumb, #basket::-webkit-scrollbar-thumb, #conversation::-webkit-scrollbar-thumb { background: var(--line); border-radius: 9999px; }
+#explore, #orders, #basket, #conversation { scrollbar-width: none; -ms-overflow-style: none; }
+#explore::-webkit-scrollbar, #orders::-webkit-scrollbar, #basket::-webkit-scrollbar, #conversation::-webkit-scrollbar { display: none; }
 #safety-log-wrap { margin-top: 20px; }
 #safety-log { display: grid; gap: 6px; margin-top: 10px; font-family: var(--font-mono); font-size: 12px; }
 /* 5-Stage Live Order Stepper */
