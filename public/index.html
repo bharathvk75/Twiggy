@@ -4,19 +4,27 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Twiggy Genie</title>
-  <meta name="theme-color" content="#fbf9f4">
+  <meta name="theme-color" content="#0F0C1A">
   <link rel="icon" href="/mark.svg">
   <link rel="stylesheet" href="/app.css">
   <script type="module" src="/app.js"></script>
 </head>
 <body>
+  <div id="aurora" aria-hidden="true"><span></span><span></span><span></span></div>
   <div id="splash" aria-hidden="true">
     <div class="splash-inner">
       <svg class="splash-mark" viewBox="0 0 64 64" width="112" height="112" fill="none" aria-hidden="true">
-        <path class="rib-stem" d="M26 21L41 18L33 55H18L26 21Z" fill="#0A28F0"/>
-        <path class="rib-fold" d="M26 21L41 18L38.2 31L26 21Z" fill="#04148F"/>
-        <path class="rib-top" d="M6 21.5L54 11.5L58 21.5L10 31.5L6 21.5Z" fill="#0A28F0"/>
-        <path class="rib-edge" d="M10.5 22.8L52.8 14" stroke="#5B78FF" stroke-width="1.5" stroke-linecap="round"/>
+        <defs>
+          <linearGradient id="sRibbon" x1="6" y1="12" x2="58" y2="54" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#D0BCFE"/>
+            <stop offset="0.58" stop-color="#8B6CE8"/>
+            <stop offset="1" stop-color="#4E318C"/>
+          </linearGradient>
+        </defs>
+        <path class="rib-stem" d="M26 21L41 18L33 55H18L26 21Z" fill="url(#sRibbon)"/>
+        <path class="rib-fold" d="M26 21L41 18L38.2 31L26 21Z" fill="#2A125C"/>
+        <path class="rib-top" d="M6 21.5L54 11.5L58 21.5L10 31.5L6 21.5Z" fill="#D0BCFE"/>
+        <path class="rib-edge" d="M10.5 22.8L52.8 14" stroke="#C8FF6B" stroke-width="1.8" stroke-linecap="round"/>
       </svg>
       <div class="splash-title">Twiggy <span>Genie</span></div>
       <div class="splash-rule"><span></span><i></i><span></span></div>
