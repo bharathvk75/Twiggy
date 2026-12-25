@@ -1,6 +1,10 @@
 import { $, node, button, group, money, allergenName, mountFields, profileInput, receipt } from './ui.js'
+import { initSplash, initSmoothCursor, fireConfetti, initSnow } from './fx.js'
 
-const app = { profile: null, cart: null, signup: false, busy: false, confirmationId: null, speakReplies: false }
+const app = { profile: null, cart: null, signup: false, busy: false, confirmationId: null, speakReplies: false, celebrated: new Set() }
+initSplash()
+initSnow()
+initSmoothCursor()
 const modal = $('#profile-modal')
 const messageInput = $('#message')
 // Older browsers may expose getRandomValues without the UUID convenience API.
@@ -401,6 +405,10 @@ function renderReply(reply, block) {
     block.append(receipt(reply.preview.cart), node('p', 'Confirm by ' + expiry, 'small'), actions)
   }
   if (reply.order) {
+    if (reply.order.status === 'PLACED' && !app.celebrated.has(reply.order.order_id)) {
+      app.celebrated.add(reply.order.order_id)
+      fireConfetti()
+    }
     const status = node('p', 'Last status · ' + reply.order.status, 'live-order small')
     status.dataset.order = reply.order.order_id
     status.dataset.status = reply.order.status
