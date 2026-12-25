@@ -43,7 +43,41 @@ const hinglishMap: [RegExp, string][] = [
   [/\b(?:moongfali|mungfali|singdana)\b/g, 'peanut'],
   [/\b(?:doodh|dudh)\b/g, 'dairy'],
   [/\b(?:anda|ande)\b/g, 'egg'],
-  [/\b(?:kaju|badam)\b/g, 'tree_nut']
+  [/\b(?:kaju|badam)\b/g, 'tree_nut'],
+  // Tanglish (Tamil + English)
+  [/\b(?:illama|illaama)\b/g, 'without'],
+  [/\b(?:kaaram kammi|kammi kaaram|karam kammi|kammi karam)\b/g, 'less spicy'],
+  [/\b(?:kaaram|karam)\b/g, 'spicy'],
+  [/\binippu\b/g, 'dessert'],
+  [/\bkammi vilai\b/g, 'cheaper'],
+  [/\bkullara\b|\bkulla\b/g, 'under'],
+  [/\boru\b/g, '1'],
+  [/\brendu\b/g, '2'],
+  [/\bmoonu\b/g, '3'],
+  [/\bnaalu\b/g, '4'],
+  [/\banju\b/g, '5'],
+  [/\b(?:verkadalai|kadala)\b/g, 'peanut'],
+  [/\bpaal\b/g, 'dairy'],
+  [/\bmuttai\b/g, 'egg'],
+  [/\bmunthiri\b/g, 'tree_nut'],
+  [/\b(?:konjam|venum|kodu|podu)\b/g, ''],
+  // Kanglish (Kannada + English)
+  [/\b(?:illade)\b/g, 'without'],
+  [/\b(?:khaara kammi|kammi khaara|khara kammi|kammi khara)\b/g, 'less spicy'],
+  [/\b(?:khaara|khara)\b/g, 'spicy'],
+  [/\bsihi\b/g, 'dessert'],
+  [/\bolage\b/g, 'under'],
+  [/\bondu\b/g, '1'],
+  [/\beradu\b/g, '2'],
+  [/\bmooru\b/g, '3'],
+  [/\bnaalku\b/g, '4'],
+  [/\baidu\b/g, '5'],
+  [/\b(?:shenga|kadale)\b/g, 'peanut'],
+  [/\bhaalu\b/g, 'dairy'],
+  [/\bmotte\b/g, 'egg'],
+  [/\b(?:godambi|badami)\b/g, 'tree_nut'],
+  [/\btindi\b/g, 'breakfast'],
+  [/\b(?:beku|kodi|haaku)\b/g, '']
 ]
 
 export function normalize(message: string) {

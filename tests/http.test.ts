@@ -218,7 +218,7 @@ test('chat allows explicit budget reset, paraphrase less-spicy swap, and cheaper
   assert.equal(milder.cart?.items.find(i=>i.id!=='D0051')?.spice_level,3)
 })
 
-test('Hinglish parsing respects safety guardrails and time-of-day suggestions require auth',async()=>{
+test('Hinglish, Tanglish and Kanglish parsing respect safety guardrails and time-of-day suggestions require auth',async()=>{
   assert.equal((await request('/api/suggestions')).status,401)
   const t=await fresh(1000)
   const sug=await (await request('/api/suggestions',undefined,t)).json() as {slot:string,prompts:string[]}
@@ -227,4 +227,10 @@ test('Hinglish parsing respects safety guardrails and time-of-day suggestions re
   assert.equal((await say(t,'ek dosa bina moongfali')).kind,'preview')
   assert.equal((await say(t,'sasta option')).kind,'options')
   assert.equal((await say(t,'add D0001 bina sesame')).kind,'refuse')
+  const ta=await fresh(1000)
+  assert.equal((await say(ta,'oru dosa illama verkadalai')).kind,'preview')
+  assert.equal((await say(ta,'add D0001 illama sesame')).kind,'refuse')
+  const kn=await fresh(1000)
+  assert.equal((await say(kn,'ondu dosa illade shenga')).kind,'preview')
+  assert.equal((await say(kn,'add D0001 illade sesame')).kind,'refuse')
 })
