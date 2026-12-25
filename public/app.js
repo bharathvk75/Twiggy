@@ -6,18 +6,34 @@ initSplash()
 initSnow()
 initSmoothCursor()
 const savedTheme = (() => { try { return localStorage.getItem('twiggy-theme') } catch { return null } })()
-function applyTheme(theme, animate = false) {
-  const next = theme === 'light' ? 'light' : 'dark'
-  if (animate) {
-    document.body.classList.add('theme-switching')
-    setTimeout(() => document.body.classList.remove('theme-switching'), 380)
-  }
+function setThemeState(next) {
   document.documentElement.dataset.theme = next
   const btn = $('#theme-toggle')
-  if (btn) btn.setAttribute('aria-checked', String(next === 'light'))
+  if (btn) {
+    btn.textContent = next === 'dark' ? '☀ Light' : '☾ Dark'
+    btn.setAttribute('aria-pressed', String(next === 'light'))
+  }
   const meta = document.querySelector('meta[name=theme-color]')
-  if (meta) meta.setAttribute('content', next === 'dark' ? '#08060E' : '#F5F2FC')
+  if (meta) meta.setAttribute('content', next === 'dark' ? '#07050D' : '#F3EFFC')
   try { localStorage.setItem('twiggy-theme', next) } catch {}
+}
+function applyTheme(theme, animate = false) {
+  const next = theme === 'light' ? 'light' : 'dark'
+  if (!animate || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    setThemeState(next)
+    return
+  }
+  const wipe = $('#theme-wipe')
+  if (wipe) {
+    wipe.dataset.to = next
+    wipe.classList.remove('is-wiping')
+    void wipe.offsetWidth
+    wipe.classList.add('is-wiping')
+    setTimeout(() => setThemeState(next), 180)
+    setTimeout(() => wipe.classList.remove('is-wiping'), 560)
+  } else {
+    setThemeState(next)
+  }
 }
 applyTheme(savedTheme || 'dark', false)
 const modal = $('#profile-modal')
@@ -149,9 +165,11 @@ async function enter(profile) {
   $('#scope').textContent = 'Open restaurants with matching dishes in ' + profile.city + '.'
   $('#location').textContent = 'Genie · ' + profile.city
   $('#preferences').replaceChildren(
-    node('p', profile.address + ', ' + profile.city),
-    node('p', dietNames[profile.diet] + ' · ' + money(profile.budget) + ' limit'),
-    node('p', profile.allergens.length ? 'Avoid ' + profile.allergens.map(allergenName).join(', ') : 'No allergens selected')
+    group('pref-row', node('span', 'Location', 'pref-k'), node('strong', profile.address + ', ' + profile.city, 'pref-v')),
+    group('pref-row', node('span', 'Diet & cap', 'pref-k'), node('strong', dietNames[profile.diet] + ' · ' + money(profile.budget), 'pref-v')),
+    group('pref-row', node('span', 'Allergens', 'pref-k'),
+      node('span', profile.allergens.length ? 'Avoid ' + profile.allergens.map(allergenName).join(', ') : 'None selected',
+        profile.allergens.length ? 'pref-pill warn' : 'pref-pill'))
   )
   const defaultPrompts = ['Something spicy under 300', 'A dessert under 150', 'My usual']
   if (profile.city === 'Bengaluru') defaultPrompts.unshift('Add D0001')
