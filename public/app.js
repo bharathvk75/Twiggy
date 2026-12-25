@@ -76,7 +76,6 @@ async function perform(label, action) {
   app.busy = true
   $('#notice').textContent = ''
   $('#settings-error').textContent = ''
-  $('#loading').hidden = false
   $('#loading').textContent = label
   $('main').setAttribute('aria-busy', 'true')
   try {
@@ -86,7 +85,7 @@ async function perform(label, action) {
     target.textContent = error.status ? error.message : 'Connection interrupted. Check your cart and orders before trying again.'
   } finally {
     app.busy = false
-    $('#loading').hidden = true
+    $('#loading').textContent = ''
     $('main').removeAttribute('aria-busy')
   }
 }

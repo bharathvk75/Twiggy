@@ -21,16 +21,15 @@ export function initSplash() {
 export function initSnow() {
   const host = document.getElementById('snow')
   if (!host || reducedMotion()) return
-  const count = 14
-  for (let i = 0; i < count; i++) {
+  for (let i = 0; i < 10; i++) {
     const flake = document.createElement('span')
-    flake.className = i % 4 === 0 ? 'flake gold' : 'flake'
+    flake.className = i % 3 === 0 ? 'flake gold' : 'flake'
     host.append(flake)
   }
 }
 
 export function initSmoothCursor() {
-  if (reducedMotion() || !matchMedia('(pointer: fine)').matches) return
+  if (reducedMotion() || !matchMedia('(pointer: fine)').matches || window.innerWidth < 900) return
   const dot = document.createElement('div')
   const ring = document.createElement('div')
   dot.className = 'cursor-dot'

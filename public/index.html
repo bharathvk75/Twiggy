@@ -30,7 +30,7 @@
     <span id="sandbox">Festive Simulator · 2026–27</span>
   </header>
   <p id="notice" role="alert"></p>
-  <p id="loading" role="status">Opening Twiggy…</p>
+  <p id="loading" role="status" class="visually-hidden"></p>
   <main>
     <section id="welcome" hidden>
       <div class="hero">
@@ -71,7 +71,7 @@
           </div>
           <form id="composer">
             <label for="message" class="visually-hidden">Message Genie</label>
-            <input id="message" autocomplete="off" placeholder="Ask Genie in English or Hinglish…" maxlength="500" required>
+            <input id="message" autocomplete="off" placeholder="Ask Genie…" maxlength="500" required>
             <button type="button" id="voice-in" aria-label="Speak order" title="Voice input">Mic</button>
             <button type="button" id="voice-out" aria-pressed="false" aria-label="Toggle spoken replies" title="Speak replies">Voice</button>
             <button class="primary" aria-label="Send message">Send ↑</button>
