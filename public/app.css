@@ -349,49 +349,54 @@ nav button[aria-current] { background: var(--iris); color: #F2ECFF; font-weight:
 
 /* Huge Audio-Reactive Speaking Stage */
 #voice-stage {
-  flex-shrink: 0; display: flex; align-items: center; gap: 16px;
-  padding: 14px 18px; margin-bottom: 10px; border-radius: 24px;
-  border: 1px solid rgba(208,188,254,.28);
-  background: radial-gradient(circle at 14% 50%, rgba(78,222,163,.16), transparent 48%),
-              radial-gradient(circle at 85% 50%, rgba(208,188,254,.18), transparent 55%),
+  flex-shrink: 0; display: flex; align-items: center; gap: 20px;
+  padding: 20px 22px; margin-bottom: 12px; border-radius: 26px;
+  border: 1px solid rgba(208,188,254,.32);
+  background: radial-gradient(circle at 12% 50%, rgba(78,222,163,.22), transparent 48%),
+              radial-gradient(circle at 86% 50%, rgba(208,188,254,.24), transparent 55%),
               var(--surface-high);
-  backdrop-filter: blur(22px);
-  box-shadow: 0 18px 44px -12px rgba(78,49,140,.45), inset 0 1px 0 rgba(255,255,255,.08);
+  backdrop-filter: blur(24px);
+  box-shadow: 0 22px 54px -14px rgba(78,49,140,.55), inset 0 1px 0 rgba(255,255,255,.1);
   animation: voiceStageIn 280ms var(--ease-enter) both;
 }
-@keyframes voiceStageIn { from { opacity: 0; transform: translateY(12px) scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes voiceStageIn { from { opacity: 0; transform: translateY(16px) scale(.95); } to { opacity: 1; transform: none; } }
 .voice-orb {
-  position: relative; width: 58px; height: 58px; flex-shrink: 0;
+  position: relative; width: 82px; height: 82px; flex-shrink: 0;
   border-radius: 50%;
   background: radial-gradient(circle at 35% 35%, var(--pistachio), var(--mint) 48%, var(--primary-deep));
-  box-shadow: 0 0 28px rgba(78,222,163,.45), 0 0 48px rgba(208,188,254,.25);
+  box-shadow: 0 0 34px rgba(78,222,163,.55), 0 0 64px rgba(208,188,254,.32);
   transform: scale(var(--voice-scale, 1));
-  transition: transform 80ms linear;
+  transition: transform 70ms linear;
 }
 .voice-orb span {
-  position: absolute; inset: -8px; border-radius: 50%;
-  border: 2px solid rgba(78,222,163,.55);
-  animation: voiceRipple 1.6s cubic-bezier(0.2, 0.7, 0.2, 1) infinite;
+  position: absolute; inset: -10px; border-radius: 50%;
+  border: 2px solid rgba(78,222,163,.6);
+  animation: voiceRipple 1.5s cubic-bezier(0.2, 0.7, 0.2, 1) infinite;
 }
-.voice-orb span:nth-child(2) { inset: -16px; border-color: rgba(208,188,254,.4); animation-delay: .55s; }
+.voice-orb span:nth-child(2) { inset: -20px; border-color: rgba(208,188,254,.45); animation-delay: .5s; }
 @keyframes voiceRipple {
-  0% { transform: scale(.78); opacity: .9; }
-  100% { transform: scale(1.45); opacity: 0; }
+  0% { transform: scale(.74); opacity: .95; }
+  100% { transform: scale(1.58); opacity: 0; }
 }
 .voice-bars {
-  display: flex; align-items: center; gap: 4px; height: 42px; flex: 1; min-width: 96px;
+  display: flex; align-items: center; gap: 5px; height: 58px; flex: 1; min-width: 110px;
 }
 .voice-bars i {
-  display: block; flex: 1; height: 8px; border-radius: 9999px;
+  display: block; flex: 1; height: 10px; border-radius: 9999px;
   background: linear-gradient(180deg, var(--pistachio), var(--mint) 55%, var(--primary));
-  transition: height 75ms ease-out, opacity 120ms ease-out;
-  opacity: .88;
+  transition: height 70ms ease-out, opacity 120ms ease-out;
+  opacity: .92;
 }
-.voice-meta { display: grid; gap: 2px; min-width: 120px; }
-.voice-meta strong { font-size: 14px; color: var(--ink); }
+.voice-meta { display: grid; gap: 4px; min-width: 140px; }
+.voice-meta strong { font-size: 15px; color: var(--ink); }
+#voice-stage[data-mode=processing] .voice-orb {
+  background: radial-gradient(circle at 35% 35%, var(--primary), var(--mint) 60%, var(--primary-deep));
+  animation: orbSpin 1.4s linear infinite;
+}
+@keyframes orbSpin { to { filter: hue-rotate(360deg); } }
 #voice-stage[data-mode=speaking] .voice-orb {
   background: radial-gradient(circle at 35% 35%, var(--primary), var(--persimmon) 58%, var(--primary-deep));
-  box-shadow: 0 0 30px rgba(208,188,254,.55);
+  box-shadow: 0 0 36px rgba(208,188,254,.6);
 }
 #tip { margin-top: 8px; text-align: center; font-size: 12px; color: #8B83A6; }
 

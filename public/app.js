@@ -586,12 +586,14 @@ bind('#voice-stop', () => {
 
 async function getWhisper() {
   if (whisperPipe) return whisperPipe
-  const { pipeline } = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.4.0/+esm')
-  whisperPipe = await pipeline('automatic-speech-recognition', 'Xenova/whisper-tiny.en', {
+  const t = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.4.0/+esm')
+  t.env.allowLocalModels = false
+  if (t.env.backends?.onnx?.wasm) t.env.backends.onnx.wasm.numThreads = 1
+  whisperPipe = await t.pipeline('automatic-speech-recognition', 'Xenova/whisper-tiny.en', {
     dtype: 'q8',
     progress_callback: info => {
       if (info?.status === 'progress' && typeof info.progress === 'number') {
-        $('#voice-sub').textContent = `Downloading voice model… ${Math.round(info.progress)}% (one-time)`
+        $('#voice-sub').textContent = `Loading speech model… ${Math.round(info.progress)}% (one-time)`
       }
     }
   })
@@ -635,6 +637,7 @@ async function startLocalVoice() {
   const chunks = []
   const recorder = new MediaRecorder(stream)
   localRecorder = recorder
+  getWhisper().catch(() => {})
   let stopped = false
   const finishTimer = setTimeout(() => {
     if (!stopped && recorder.state === 'recording') recorder.stop()
@@ -645,8 +648,9 @@ async function startLocalVoice() {
     clearTimeout(finishTimer)
     localRecorder = null
     for (const track of stream.getTracks()) track.stop()
-    $('#voice-in').textContent = 'Transcribing…'
-    setVoiceStage('processing', 'Transcribing locally…', 'Processing your voice in-browser')
+    $('#voice-in').textContent = 'Mic'
+    $('#voice-in').disabled = true
+    setVoiceStage('processing', 'Transcribing…', 'Converting your speech locally')
     try {
       const [pipe, audio] = await Promise.all([getWhisper(), decodeAudio16k(new Blob(chunks, { type: recorder.mimeType || 'audio/webm' }))])
       const result = await pipe(audio)
@@ -664,6 +668,7 @@ async function startLocalVoice() {
       hideVoiceStage()
       $('#notice').textContent = 'Local voice model failed (' + (err?.message || 'network/WASM blocked') + '). Type your order instead.'
     } finally {
+      $('#voice-in').disabled = false
       $('#voice-in').textContent = 'Mic'
     }
   }
