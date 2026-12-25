@@ -414,10 +414,15 @@ function renderReply(reply, block) {
   if (reply.preview && ['preview','confirm_again'].includes(reply.kind)) {
     app.confirmationId = reply.preview.confirmation_id
     const title = reply.kind === 'preview' ? 'Yes, confirm' : 'Yes, place order'
-    const actions = group('choices', button(title, () => send('yes'), 'primary'), button('No, stop', () => send('no')))
+    const actions = group('choices approval-actions', button(title, () => send('yes'), 'primary'), button('No, stop', () => send('no')))
     actions.id = 'consent'
     const expiry = new Date(reply.preview.expires_at).toLocaleTimeString('en-IN')
-    block.append(receipt(reply.preview.cart), node('p', 'Confirm by ' + expiry, 'small'), actions)
+    const gate = group('approval-gate',
+      node('span', reply.kind === 'confirm_again' ? 'Second confirmation required (> ₹2,000)' : 'Human approval required', 'gate-label'),
+      receipt(reply.preview.cart),
+      node('p', 'Expires at ' + expiry, 'small'),
+      actions)
+    block.append(gate)
   }
   if (reply.order) {
     if (reply.order.status === 'PLACED' && !app.celebrated.has(reply.order.order_id)) {
@@ -432,10 +437,13 @@ function renderReply(reply, block) {
     watchOrders()
   }
   if (reply.trace?.length) {
-    const trace = node('details')
-    const steps = node('ol')
-    for (const name of reply.trace) steps.append(node('li', name.replaceAll('_',' ')))
-    trace.append(node('summary', 'Tool trace · ' + reply.trace.length), steps)
+    const trace = node('details', null, 'agent-trace')
+    const steps = group('trace-steps')
+    reply.trace.forEach((name, idx) => {
+      const row = group('trace-chip', node('span', String(idx + 1), 'trace-idx'), node('span', name.replaceAll('_', ' ')))
+      steps.append(row)
+    })
+    trace.append(node('summary', 'MCP trace · ' + reply.trace.length + (reply.trace.length === 1 ? ' call' : ' calls')), steps)
     block.append(trace)
   }
   if (app.speakReplies && 'speechSynthesis' in window && reply.text) {
@@ -645,7 +653,11 @@ async function orders() {
       if (!items.length) log.append(node('p', 'No safety events recorded yet.', 'small'))
       for (const item of items.slice(0, 20)) {
         const when = new Date(item.created).toLocaleTimeString('en-IN')
-        log.append(node('p', when + ' · ' + item.event.replaceAll('_', ' ') + ' — ' + item.detail, 'small'))
+        const row = group('audit-row',
+          node('span', when, 'audit-time'),
+          node('span', item.event.replaceAll('_', ' '), 'audit-event'),
+          node('span', item.detail, 'audit-detail'))
+        log.append(row)
       }
     } catch { log.append(node('p', 'Could not load safety log.', 'small')) }
   }

@@ -32,7 +32,7 @@ with sync_playwright() as p:
             shot("start")
             page.locator("#prompts").get_by_text("Add D0001").click()
             expect(page.locator("#consent")).to_be_visible()
-            expect(page.locator("#messages .message").last.locator("details li")).to_have_count(5)
+            expect(page.locator("#messages .message").last.locator("details .trace-chip")).to_have_count(5)
             ready()
             page.fill("#message","make it two")
             page.press("#message","Enter")
