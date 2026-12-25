@@ -506,15 +506,33 @@ bind('#voice-out', () => {
   if (!app.speakReplies && 'speechSynthesis' in window) window.speechSynthesis.cancel()
 })
 const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition
-bind('#voice-in', () => {
+let activeRec = null
+bind('#voice-in', async () => {
   if (!SpeechRecognitionAPI) {
     $('#notice').textContent = 'Voice input is not supported in this browser. Type your order instead.'
     return
   }
+  if (activeRec) {
+    try { activeRec.stop() } catch {}
+    activeRec = null
+    $('#voice-in').textContent = 'Mic'
+    return
+  }
+  if (navigator.mediaDevices?.getUserMedia) {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      for (const track of stream.getTracks()) track.stop()
+    } catch {
+      $('#notice').textContent = 'Microphone access was blocked or no mic was found. Allow mic in the address bar and retry.'
+      return
+    }
+  }
   const rec = new SpeechRecognitionAPI()
+  activeRec = rec
   rec.lang = 'en-IN'
   rec.interimResults = false
   rec.maxAlternatives = 1
+  $('#notice').textContent = ''
   $('#voice-in').textContent = 'Listening…'
   rec.onresult = event => {
     const text = event.results?.[0]?.[0]?.transcript?.trim()
@@ -523,9 +541,26 @@ bind('#voice-in', () => {
       send(text)
     }
   }
-  rec.onerror = () => { $('#notice').textContent = 'Could not capture voice input. Try typing instead.' }
-  rec.onend = () => { $('#voice-in').textContent = 'Mic' }
-  try { rec.start() } catch { $('#voice-in').textContent = 'Mic' }
+  rec.onerror = event => {
+    const code = event?.error
+    if (code === 'aborted') return
+    const reasons = {
+      'not-allowed': 'Microphone permission denied. Allow mic access in the address bar.',
+      'service-not-allowed': 'Speech recognition service is disabled in this browser. Try Chrome or type instead.',
+      'audio-capture': 'No working microphone detected on this device.',
+      'no-speech': 'No speech heard. Tap Mic and speak closer.',
+      network: 'Browser speech recognition service is unreachable here (common in Brave/offline). Try Chrome or type instead.'
+    }
+    $('#notice').textContent = reasons[code] || 'Could not capture voice input (' + (code || 'unknown') + '). Try typing instead.'
+  }
+  rec.onend = () => {
+    if (activeRec === rec) activeRec = null
+    $('#voice-in').textContent = 'Mic'
+  }
+  try { rec.start() } catch {
+    activeRec = null
+    $('#voice-in').textContent = 'Mic'
+  }
 })
 
 const cuisineArt = {
