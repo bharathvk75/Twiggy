@@ -9,7 +9,7 @@ const path=join(mkdtempSync('./.smoke-'),'isolated.sqlite')
 let app=await start(0,path)
 try {
   assert.equal((await fetch(app.base+'/health')).status,200)
-  assert.match(await (await fetch(app.base)).text(),/Twiggy Chaccy/)
+  assert.match(await (await fetch(app.base)).text(),/Twiggy Genie/)
   await smoke(app.base)
 } finally {await app.close()}
 app=await start(0,path)

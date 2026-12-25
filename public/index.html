@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Twiggy Chaccy · Genie</title>
+  <title>Twiggy Genie</title>
   <meta name="theme-color" content="#123b30">
   <link rel="icon" href="/mark.svg">
   <link rel="stylesheet" href="/app.css">
@@ -11,7 +11,7 @@
 </head>
 <body>
   <header>
-    <div class="brand"><img src="/mark.svg" width="44" height="44" alt="">Twiggy <span>Chaccy</span></div>
+    <div class="brand"><img src="/mark.svg" width="44" height="44" alt="">Twiggy <span>Genie</span></div>
     <nav aria-label="Main" hidden>
       <button data-page="chat" aria-current="page">Ask Genie</button>
       <button data-page="explore">Explore</button>
@@ -63,10 +63,12 @@
           </div>
           <form id="composer">
             <label for="message" class="visually-hidden">Message Genie</label>
-            <input id="message" autocomplete="off" placeholder="Ask Genie for a meal…" maxlength="500" required>
+            <input id="message" autocomplete="off" placeholder="Ask Genie in English or Hinglish…" maxlength="500" required>
+            <button type="button" id="voice-in" aria-label="Speak order" title="Voice input">Mic</button>
+            <button type="button" id="voice-out" aria-pressed="false" aria-label="Toggle spoken replies" title="Speak replies">Voice</button>
             <button class="primary" aria-label="Send message">Send ↑</button>
           </form>
-          <p class="small" id="tip">Try “make it two”, “swap D0001 for D0003” or “my usual” after a past order.</p>
+          <p class="small" id="tip">Try “make it two”, “ek dosa bina peanut”, “make it cheaper” or “my usual”.</p>
         </section>
         <section id="explore" hidden>
           <h1>Explore menus</h1>

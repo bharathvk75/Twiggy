@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: twiggy-genie
+    runtime: docker
+    # Render persistent disks require a paid plan (e.g. starter); remove the disk block and set DB_PATH=/tmp/twiggy.db for ephemeral testing.
+    plan: starter
+    healthCheckPath: /health
+    envVars:
+      - key: HOST
+        value: 0.0.0.0
+      - key: TRUST_PROXY
+        value: "1"
+      - key: DB_PATH
+        value: /data/twiggy.db
+      # Set PUBLIC_ORIGIN in the Render dashboard to your exact https://<service>.onrender.com URL (no trailing slash).
+    disk:
+      name: twiggy-data
+      mountPath: /data
+      sizeGB: 1

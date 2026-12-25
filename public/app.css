@@ -99,7 +99,9 @@ nav button[aria-current] { background: var(--green); color: white; }
 .intro-copy { margin: 22px 0 12px; }
 .choices { display: flex; flex-wrap: wrap; gap: 9px; margin: 12px 0; }
 .choices button { border-radius: 22px; }
-#composer { display: flex; border-radius: 20px; padding: 8px; border: 1px solid var(--line); margin-top: 10px; background: white; box-shadow: 0 8px 24px #123b300c; }
+#composer { display: flex; gap: 6px; align-items: center; border-radius: 20px; padding: 8px; border: 1px solid var(--line); margin-top: 10px; background: white; box-shadow: 0 8px 24px #123b300c; }
+#composer button { flex-shrink: 0; padding-inline: 12px; }
+#voice-out[aria-pressed=true] { background: var(--leaf); border-color: var(--green); }
 #composer input { flex: 1; border: none; }
 #composer input:focus-visible { outline-offset: 0; }
 #messages { display: grid; gap: 14px; }

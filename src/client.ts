@@ -3,7 +3,7 @@ import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/
 import { Failure, outputs, type CallTool, type ToolResult } from './contracts.ts'
 
 export async function connect(base:string,token:string,trace:string[]=[]){
-  const client=new Client({name:'chaccy-genie',version:'1.0.0'})
+  const client=new Client({name:'twiggy-genie',version:'1.0.0'})
   const transport=new StreamableHTTPClientTransport(new URL('/mcp',base),{
     requestInit:{headers:{Authorization:'Bearer '+token},redirect:'error'}
   })

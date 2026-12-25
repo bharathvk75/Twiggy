@@ -12,9 +12,47 @@ const allergyNames: Record<string, string[]> = {
   soy: ['soy', 'soya']
 }
 
+const hinglishMap: [RegExp, string][] = [
+  [/\bbina\b/g, 'without'],
+  [/\bke bina\b/g, 'without'],
+  [/\b(?:nahi|mat) chahiye\b/g, ''],
+  [/\b(?:dikhao|batao)\b/g, 'show'],
+  [/\b(?:mera|meri) usual\b/g, 'my usual'],
+  [/\b(?:teekha|tikha|jhal)\b/g, 'spicy'],
+  [/\bkam mirchi\b/g, 'less spicy'],
+  [/\b(?:mirchi kam|halka|mild sa)\b/g, 'mild'],
+  [/\bmeetha\b/g, 'dessert'],
+  [/\bsasta\b/g, 'cheaper'],
+  [/\b(?:ke neeche|se kam|ke andar)\b/g, 'under'],
+  [/\b(?:rupaye|rupaya|rs)\b/g, 'rs'],
+  [/\bek\b/g, '1'],
+  [/\bdo\b(?! not\b)/g, '2'],
+  [/\bteen\b/g, '3'],
+  [/\bchar\b/g, '4'],
+  [/\bpaanch\b/g, '5'],
+  [/\b(?:chhe|che)\b/g, '6'],
+  [/\bsaat\b/g, '7'],
+  [/\baath\b/g, '8'],
+  [/\bnau\b/g, '9'],
+  [/\bdas\b/g, '10'],
+  [/\b(?:mangwa do|bhej do|chahiye|de do|la do|kar do|pack kar do)\b/g, ''],
+  [/\b(?:nashta|naashta)\b/g, 'breakfast'],
+  [/\b(?:dopahar ka khana)\b/g, 'lunch'],
+  [/\b(?:raat ka khana)\b/g, 'dinner'],
+  [/\b(?:shakahari|shudh shakahari)\b/g, 'veg'],
+  [/\b(?:moongfali|mungfali|singdana)\b/g, 'peanut'],
+  [/\b(?:doodh|dudh)\b/g, 'dairy'],
+  [/\b(?:anda|ande)\b/g, 'egg'],
+  [/\b(?:kaju|badam)\b/g, 'tree_nut']
+]
+
 export function normalize(message: string) {
-  return message.toLowerCase().replace(/(?<=\d),(?=\d{3}\b)/g, '')
+  let out = message.toLowerCase().replace(/(?<=\d),(?=\d{3}\b)/g, '')
     .replace(/\s+/g, ' ').trim().replace(/[.?!]+$/, '')
+  // Keep explicit confirmations strict: only literal English "yes" confirms.
+  if (out === 'yes') return out
+  for (const [pattern, replacement] of hinglishMap) out = out.replace(pattern, replacement)
+  return out.replace(/\s+/g, ' ').trim().replace(/[.?!]+$/, '')
 }
 
 export function quantity(token: string) {

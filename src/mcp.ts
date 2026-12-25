@@ -17,7 +17,7 @@ export type Execute = (name:ToolName, args:unknown)=>ToolResult
 
 // One transport per request. The authenticated principal lives only in this closure.
 export async function serveMcp(req:Request,res:Response,execute:Execute) {
-  const server=new McpServer({name:'twiggy-chaccy',version:'1.0.0'})
+  const server=new McpServer({name:'twiggy-genie',version:'1.0.0'})
   for (const name of Object.keys(inputs) as ToolName[]) {
     server.registerTool(name,{
       description:descriptions[name],inputSchema:inputs[name],outputSchema:outputs[name]

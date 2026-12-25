@@ -217,3 +217,14 @@ test('chat allows explicit budget reset, paraphrase less-spicy swap, and cheaper
   assert.equal(milder.cart?.total,415)
   assert.equal(milder.cart?.items.find(i=>i.id!=='D0051')?.spice_level,3)
 })
+
+test('Hinglish parsing respects safety guardrails and time-of-day suggestions require auth',async()=>{
+  assert.equal((await request('/api/suggestions')).status,401)
+  const t=await fresh(1000)
+  const sug=await (await request('/api/suggestions',undefined,t)).json() as {slot:string,prompts:string[]}
+  assert.ok(['morning','lunch','evening','dinner'].includes(sug.slot))
+  assert.ok(sug.prompts.length>=3)
+  assert.equal((await say(t,'ek dosa bina moongfali')).kind,'preview')
+  assert.equal((await say(t,'sasta option')).kind,'options')
+  assert.equal((await say(t,'add D0001 bina sesame')).kind,'refuse')
+})

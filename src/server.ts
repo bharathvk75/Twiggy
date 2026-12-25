@@ -56,7 +56,7 @@ export function start(port=0,path=':memory:',host='127.0.0.1',origin?:string,tru
     res.set({
       'Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
       'Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY',
-      'Cache-Control':'no-store','Permissions-Policy':'camera=(), microphone=(), geolocation=()'
+      'Cache-Control':'no-store','Permissions-Policy':'camera=(), microphone=(self), geolocation=()'
     })
     if(secure) res.set('Strict-Transport-Security','max-age=31536000')
     next()
@@ -134,6 +134,20 @@ export function start(port=0,path=':memory:',host='127.0.0.1',origin?:string,tru
   app.get('/api/audit',(_req,res)=>{
     const {user}=auth.current(db,res.locals.token)
     res.json({events:listAudit(db,user)})
+  })
+  app.get('/api/suggestions',(_req,res)=>{
+    const {profile}=auth.current(db,res.locals.token)
+    const istHour=Number(new Intl.DateTimeFormat('en-GB',{hour:'2-digit',hour12:false,timeZone:'Asia/Kolkata'}).format(new Date()))
+    const slot=istHour>=5&&istHour<11?'morning':istHour>=11&&istHour<16?'lunch':istHour>=16&&istHour<19?'evening':'dinner'
+    const prompts=slot==='morning'
+      ? ['Light breakfast under 250','Show options for dosa','Something mild for breakfast']
+      : slot==='lunch'
+        ? ['Show options for lunch','Something spicy under 300','My usual']
+        : slot==='evening'
+          ? ['A dessert under 150','Something light for snack','Show options for chaat']
+          : ['A dinner under 350','Something spicy under 300','My usual']
+    if(profile.city==='Bengaluru') prompts.unshift('Add D0001')
+    res.json({slot,istHour,prompts})
   })
   app.get('/api/orders',(_req,res)=>res.json({orders:listOrders(db,auth.current(db,res.locals.token).user)}))
   app.get('/api/orders/events',(_req,res)=>{
@@ -262,6 +276,6 @@ if(import.meta.main){
   if(!['127.0.0.1','0.0.0.0'].includes(host)|| (host==='0.0.0.0'&&!origin?.startsWith('https://')) ||
       (origin&&new URL(origin).origin!==origin)) throw new Error('Check HOST and PUBLIC_ORIGIN. Public binding requires an HTTPS origin.')
   const app=await start(Number(process.env.PORT??3000),process.env.DB_PATH??'twiggy.db',host,origin,trustProxy)
-  console.log('Twiggy Chaccy ready at '+(origin||app.base))
+  console.log('Twiggy Genie ready at '+(origin||app.base))
   for(const sig of ['SIGTERM','SIGINT']) process.once(sig,()=>void app.close())
 }

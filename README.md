@@ -1,4 +1,4 @@
-# Twiggy Chaccy · Genie
+# Twiggy Genie
 
 A simulated food-ordering service for India AI Open, AI Engineer Build, Round 2. Find a meal in six Indian cities, revise the cart in plain English, review a server-priced quote and follow the simulated delivery. **Local release candidate. No public deployment or hidden-test result.**
 

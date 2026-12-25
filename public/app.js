@@ -1,6 +1,6 @@
 import { $, node, button, group, money, allergenName, mountFields, profileInput, receipt } from './ui.js'
 
-const app = { profile: null, cart: null, signup: false, busy: false, confirmationId: null }
+const app = { profile: null, cart: null, signup: false, busy: false, confirmationId: null, speakReplies: false }
 const modal = $('#profile-modal')
 const messageInput = $('#message')
 // Older browsers may expose getRandomValues without the UUID convenience API.
@@ -134,10 +134,15 @@ async function enter(profile) {
     node('p', dietNames[profile.diet] + ' · ' + money(profile.budget) + ' limit'),
     node('p', profile.allergens.length ? 'Avoid ' + profile.allergens.map(allergenName).join(', ') : 'No allergens selected')
   )
-  const prompts = ['Something spicy under 300', 'A dessert under 150', 'My usual']
-  if (profile.city === 'Bengaluru') prompts.unshift('Add D0001')
-  else prompts.unshift('Show options for lunch')
-  $('#prompts').replaceChildren(...prompts.map(prompt => button(prompt, () => send(prompt))))
+  const defaultPrompts = ['Something spicy under 300', 'A dessert under 150', 'My usual']
+  if (profile.city === 'Bengaluru') defaultPrompts.unshift('Add D0001')
+  else defaultPrompts.unshift('Show options for lunch')
+  $('#prompts').replaceChildren(...defaultPrompts.map(prompt => button(prompt, () => send(prompt))))
+  api('/suggestions').then(({slot, prompts}) => {
+    if (!app.profile || !Array.isArray(prompts) || !prompts.length) return
+    $('#location').textContent = 'Genie · ' + profile.city + ' · ' + slot[0].toUpperCase() + slot.slice(1)
+    $('#prompts').replaceChildren(...prompts.slice(0, 4).map(prompt => button(prompt, () => send(prompt))))
+  }).catch(() => {})
   $('#results').replaceChildren()
   $('#intro').hidden = $('#messages').childElementCount > 0
   showPage('chat')
@@ -410,6 +415,14 @@ function renderReply(reply, block) {
     trace.append(node('summary', 'Tool trace · ' + reply.trace.length), steps)
     block.append(trace)
   }
+  if (app.speakReplies && 'speechSynthesis' in window && reply.text) {
+    try {
+      window.speechSynthesis.cancel()
+      const utter = new SpeechSynthesisUtterance(reply.text)
+      utter.lang = 'en-IN'
+      window.speechSynthesis.speak(utter)
+    } catch {}
+  }
 }
 function send(message) {
   if (!message.trim()) return
@@ -434,6 +447,34 @@ function send(message) {
   })
 }
 submit('#composer', () => send(messageInput.value.trim()))
+bind('#voice-out', () => {
+  app.speakReplies = !app.speakReplies
+  $('#voice-out').setAttribute('aria-pressed', String(app.speakReplies))
+  $('#voice-out').textContent = app.speakReplies ? 'Voice on' : 'Voice'
+  if (!app.speakReplies && 'speechSynthesis' in window) window.speechSynthesis.cancel()
+})
+const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition
+bind('#voice-in', () => {
+  if (!SpeechRecognitionAPI) {
+    $('#notice').textContent = 'Voice input is not supported in this browser. Type your order instead.'
+    return
+  }
+  const rec = new SpeechRecognitionAPI()
+  rec.lang = 'en-IN'
+  rec.interimResults = false
+  rec.maxAlternatives = 1
+  $('#voice-in').textContent = 'Listening…'
+  rec.onresult = event => {
+    const text = event.results?.[0]?.[0]?.transcript?.trim()
+    if (text) {
+      messageInput.value = text
+      send(text)
+    }
+  }
+  rec.onerror = () => { $('#notice').textContent = 'Could not capture voice input. Try typing instead.' }
+  rec.onend = () => { $('#voice-in').textContent = 'Mic' }
+  try { rec.start() } catch { $('#voice-in').textContent = 'Mic' }
+})
 
 async function search() {
   const args = {}
