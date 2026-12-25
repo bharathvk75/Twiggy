@@ -425,7 +425,15 @@ async function streamReply(payload) {
   }
 }
 function renderReply(reply, block) {
-  if (reply.cart) renderCart(reply.cart)
+  if (reply.cart) {
+    renderCart(reply.cart)
+    if (reply.cart.issues?.length) {
+      block.append(button('Rescue my cart', () => {
+        showPage('chat')
+        openRescue()
+      }, 'choice'))
+    }
+  }
   if (reply.options) {
     for (const dish of reply.options) {
       block.append(button('Add ' + dish.id + ' · ' + dish.name + ' · ' + money(dish.price),
@@ -454,7 +462,11 @@ function renderReply(reply, block) {
     status.dataset.order = reply.order.order_id
     status.dataset.status = reply.order.status
     status.setAttribute('role', 'status')
-    block.append(receipt(reply.order.cart), orderStepper(reply.order.status), status, button('View orders', () => navigate('orders'), 'link'))
+    const inlineActions = group('choices',
+      button('Track live', () => send('Track my order')),
+      ...(['PLACED', 'ACCEPTED'].includes(reply.order.status) ? [button('Cancel order', () => send('Cancel my order'))] : []),
+      button('View orders', () => navigate('orders'), 'link'))
+    block.append(receipt(reply.order.cart), orderStepper(reply.order.status), status, inlineActions)
     watchOrders()
   }
   if (reply.trace?.length) {
@@ -502,18 +514,40 @@ function send(message) {
   })
 }
 submit('#composer', () => { app.speakReplies = false; send(messageInput.value.trim()) })
+for (const btn of document.querySelectorAll('[data-agent]')) {
+  btn.addEventListener('click', () => {
+    if (!app.busy && app.profile) send(btn.dataset.agent)
+  })
+}
+bind('#agent-rescue', () => {
+  if (!app.profile || app.busy) return
+  if (mobile.matches) showPage('basket')
+  openRescue()
+})
+bind('#clear-chat', () => perform('Clearing chat…', async () => {
+  clearConfirmation()
+  try { window.speechSynthesis?.cancel() } catch {}
+  hideVoiceStage()
+  await api('/chat/reset', {})
+  $('#messages').replaceChildren()
+  $('#intro').hidden = false
+  $('#notice').textContent = ''
+  messageInput.focus({ preventScroll: true })
+}))
+
 const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition
 let activeRec = null
 let preferLocalVoice = !SpeechRecognitionAPI
 let localRecorder = null
 let whisperPipe = null
 let voiceFrame = 0
+let voiceTimer = 0
 let voiceAudioCtx = null
 
 function ensureVoiceBars() {
   const wrap = $('#voice-bars')
   if (wrap && !wrap.childElementCount) {
-    for (let i = 0; i < 14; i++) wrap.append(document.createElement('i'))
+    for (let i = 0; i < 28; i++) wrap.append(document.createElement('i'))
   }
   return wrap ? [...wrap.children] : []
 }
@@ -528,6 +562,18 @@ function setVoiceStage(mode, label, sub, stream) {
   $('#voice-in').dataset.active = mode === 'listening' ? 'true' : 'false'
   const bars = ensureVoiceBars()
   cancelAnimationFrame(voiceFrame)
+  clearInterval(voiceTimer)
+  const timerEl = $('#voice-timer')
+  const started = Date.now()
+  if (timerEl) {
+    timerEl.textContent = '00:00'
+    if (mode === 'listening') {
+      voiceTimer = setInterval(() => {
+        const secs = Math.floor((Date.now() - started) / 1000)
+        timerEl.textContent = String(Math.floor(secs / 60)).padStart(2, '0') + ':' + String(secs % 60).padStart(2, '0')
+      }, 250)
+    }
+  }
   if (voiceAudioCtx) { voiceAudioCtx.close().catch(() => {}); voiceAudioCtx = null }
   if (stream && (window.AudioContext || window.webkitAudioContext)) {
     try {
@@ -535,20 +581,23 @@ function setVoiceStage(mode, label, sub, stream) {
       voiceAudioCtx = new Ctx()
       const src = voiceAudioCtx.createMediaStreamSource(stream)
       const analyser = voiceAudioCtx.createAnalyser()
-      analyser.fftSize = 64
+      analyser.fftSize = 128
+      analyser.smoothingTimeConstant = 0.65
       src.connect(analyser)
-      const data = new Uint8Array(analyser.frequencyBinCount)
+      const wave = new Uint8Array(analyser.fftSize)
       const tick = () => {
         if (stage.hidden) return
-        analyser.getByteFrequencyData(data)
-        let avg = 0
+        analyser.getByteTimeDomainData(wave)
+        const step = Math.max(1, Math.floor(wave.length / bars.length))
         for (let i = 0; i < bars.length; i++) {
-          const val = data[i % data.length] || 0
-          avg += val
-          bars[i].style.height = Math.max(8, Math.round((val / 255) * 40)) + 'px'
+          let peak = 0
+          for (let j = 0; j < step; j++) {
+            const amp = Math.abs((wave[i * step + j] - 128) / 128)
+            if (amp > peak) peak = amp
+          }
+          const h = Math.max(4, Math.min(46, Math.round(4 + peak * 120)))
+          bars[i].style.height = h + 'px'
         }
-        const scale = 1 + Math.min(0.28, (avg / Math.max(1, bars.length) / 255) * 0.45)
-        stage.style.setProperty('--voice-scale', scale.toFixed(3))
         voiceFrame = requestAnimationFrame(tick)
       }
       tick()
@@ -558,12 +607,13 @@ function setVoiceStage(mode, label, sub, stream) {
   let t = 0
   const pulse = () => {
     if (stage.hidden) return
-    t += 0.16
+    t += 0.14
+    const center = (bars.length - 1) / 2
     for (let i = 0; i < bars.length; i++) {
-      const wave = 10 + Math.abs(Math.sin(t + i * 0.55)) * (mode === 'speaking' ? 28 : 16)
+      const falloff = 1 - Math.abs(i - center) / (center + 1)
+      const wave = 4 + Math.abs(Math.sin(t + i * 0.42)) * (mode === 'speaking' ? 36 : 22) * (0.45 + 0.55 * falloff)
       bars[i].style.height = Math.round(wave) + 'px'
     }
-    stage.style.setProperty('--voice-scale', (1 + Math.abs(Math.sin(t)) * 0.14).toFixed(3))
     voiceFrame = requestAnimationFrame(pulse)
   }
   pulse()
@@ -571,6 +621,7 @@ function setVoiceStage(mode, label, sub, stream) {
 
 function hideVoiceStage() {
   cancelAnimationFrame(voiceFrame)
+  clearInterval(voiceTimer)
   if (voiceAudioCtx) { voiceAudioCtx.close().catch(() => {}); voiceAudioCtx = null }
   const stage = $('#voice-stage')
   if (stage) stage.hidden = true
@@ -618,6 +669,12 @@ async function decodeAudio16k(blob) {
   }
 }
 
+function hasSpeechEnergy(samples) {
+  let sum = 0
+  for (let i = 0; i < samples.length; i++) sum += samples[i] * samples[i]
+  return Math.sqrt(sum / Math.max(1, samples.length)) > 0.0025
+}
+
 async function startLocalVoice() {
   if (localRecorder) {
     try { localRecorder.stop() } catch {}
@@ -629,7 +686,9 @@ async function startLocalVoice() {
   }
   let stream
   try {
-    stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+    })
   } catch {
     $('#notice').textContent = 'Microphone access was blocked or no mic was found. Allow mic in the address bar and retry.'
     return
@@ -641,7 +700,7 @@ async function startLocalVoice() {
   let stopped = false
   const finishTimer = setTimeout(() => {
     if (!stopped && recorder.state === 'recording') recorder.stop()
-  }, 12000)
+  }, 15000)
   recorder.ondataavailable = e => { if (e.data?.size) chunks.push(e.data) }
   recorder.onstop = async () => {
     stopped = true
@@ -650,10 +709,15 @@ async function startLocalVoice() {
     for (const track of stream.getTracks()) track.stop()
     $('#voice-in').textContent = 'Mic'
     $('#voice-in').disabled = true
-    setVoiceStage('processing', 'Transcribing…', 'Converting your speech locally')
+    setVoiceStage('processing', 'Transcribing', 'Processing your voice locally')
     try {
       const [pipe, audio] = await Promise.all([getWhisper(), decodeAudio16k(new Blob(chunks, { type: recorder.mimeType || 'audio/webm' }))])
-      const result = await pipe(audio)
+      if (!hasSpeechEnergy(audio)) {
+        hideVoiceStage()
+        $('#notice').textContent = 'No speech heard. Tap Mic, speak clearly, then tap Stop.'
+        return
+      }
+      const result = await pipe(audio, { chunk_length_s: 30, stride_length_s: 5, language: 'english', task: 'transcribe' })
       const spoken = String(result?.text || '').replace(/\[.*?\]/g, '').trim()
       hideVoiceStage()
       if (!spoken) {
@@ -674,9 +738,9 @@ async function startLocalVoice() {
   }
   $('#notice').textContent = ''
   $('#voice-in').textContent = 'Stop'
-  setVoiceStage('listening', 'Listening locally…', 'Speak now, then tap Stop', stream)
+  setVoiceStage('listening', 'Listening', 'Speak now, then tap Stop', stream)
   messageInput.focus()
-  recorder.start()
+  recorder.start(250)
 }
 
 bind('#voice-in', async () => {

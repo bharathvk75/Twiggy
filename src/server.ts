@@ -201,6 +201,13 @@ export function start(port=0,path=':memory:',host='127.0.0.1',origin?:string,tru
     auth.logout(db,res.locals.token)
     res.clearCookie('twiggy',cookieSettings).json({ok:true})
   })
+  app.post('/api/chat/reset',(_req,res)=>{
+    const {user}=auth.current(db,res.locals.token)
+    if(busy.has(user)) throw new Failure('BUSY','Wait for the current chat turn.',409)
+    clearContext(user)
+    invalidatePreview(db,user)
+    res.json({ok:true})
+  })
   app.put('/api/profile',(req,res)=>{
     const {user}=auth.current(db,res.locals.token)
     const profile=auth.parseProfile(req.body)

@@ -77,6 +77,15 @@
     <div id="desk" hidden>
       <div id="workspace">
         <section id="chat" aria-label="Ask Genie">
+          <div class="chat-toolbar">
+            <div class="agent-quick" aria-label="Agent quick actions">
+              <button type="button" class="chip-btn" data-agent="Show my cart">Cart</button>
+              <button type="button" class="chip-btn" data-agent="Track my order">Track</button>
+              <button type="button" class="chip-btn" data-agent="My usual">My usual</button>
+              <button type="button" class="chip-btn" id="agent-rescue">Rescue</button>
+            </div>
+            <button type="button" id="clear-chat" class="chip-btn">Clear chat</button>
+          </div>
           <div id="conversation">
             <div id="intro">
               <div class="hero">
@@ -90,12 +99,13 @@
             <div id="messages" role="log" aria-label="Conversation" aria-live="polite"></div>
           </div>
           <div id="voice-stage" hidden aria-live="polite">
-            <div class="voice-orb" aria-hidden="true"><span></span><span></span></div>
-            <div class="voice-bars" id="voice-bars" aria-hidden="true"></div>
+            <span class="voice-dot" aria-hidden="true"></span>
             <div class="voice-meta">
-              <strong id="voice-label">Listening…</strong>
-              <span id="voice-sub" class="small">Speak your order clearly</span>
+              <strong id="voice-label">Listening</strong>
+              <span id="voice-sub" class="small">Speak your order</span>
             </div>
+            <div class="voice-bars" id="voice-bars" aria-hidden="true"></div>
+            <span id="voice-timer" class="mono small">00:00</span>
             <button type="button" id="voice-stop" class="chip-btn">Stop</button>
           </div>
           <form id="composer">
