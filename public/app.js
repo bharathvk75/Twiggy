@@ -434,11 +434,26 @@ function renderReply(reply, block) {
       }, 'choice'))
     }
   }
-  if (reply.options) {
+  if (reply.options?.length) {
+    const list = group('chat-options')
     for (const dish of reply.options) {
-      block.append(button('Add ' + dish.id + ' · ' + dish.name + ' · ' + money(dish.price),
-        () => send('Add ' + dish.id), 'choice'))
+      const card = document.createElement('button')
+      card.type = 'button'
+      card.className = 'choice choice-card'
+      const img = document.createElement('img')
+      img.src = dishPhoto(dish.name, dish.cuisine)
+      img.alt = dish.name
+      img.width = 48
+      img.height = 48
+      img.loading = 'lazy'
+      const meta = group('choice-meta',
+        node('strong', dish.name),
+        node('span', `Add ${dish.id} · ${money(dish.price)}`, 'small'))
+      card.append(img, meta)
+      card.addEventListener('click', () => send('Add ' + dish.id))
+      list.append(card)
     }
+    block.append(list)
   }
   if (reply.preview && ['preview','confirm_again'].includes(reply.kind)) {
     app.confirmationId = reply.preview.confirmation_id

@@ -299,9 +299,9 @@ nav button[aria-current] { background: var(--iris); color: #F2ECFF; font-weight:
   color: var(--ink); overflow: hidden;
   padding: clamp(28px, 4vw, 52px);
 }
-.hero .eyebrow { color: var(--pistachio); font-size: 11px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; margin-bottom: 12px; }
+.hero .eyebrow { color: #C8FF6B; font-size: 11px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; margin-bottom: 12px; }
 .hero h1 { font-size: clamp(2.4rem, 4.6vw, 4.2rem); line-height: 1.02; margin: 0 0 16px; color: #fff; }
-.hero em { display: block; color: var(--primary); font-style: normal; font-weight: 700; }
+.hero em { display: block; color: #E2D4FF; font-style: normal; font-weight: 700; }
 .hero p { max-width: 400px; color: var(--muted); font-size: 15px; }
 .hero img { width: min(360px, 84%); height: auto; display: block; margin: 24px 0 -8px; filter: drop-shadow(0 24px 40px rgba(8,6,15,.55)); }
 .auth { display: flex; flex-direction: column; justify-content: center; background: var(--surface); backdrop-filter: blur(18px); border: 1px solid var(--line); border-radius: 24px; padding: clamp(28px, 4vw, 48px); width: 100%; margin: auto; box-shadow: var(--shadow), var(--specular); }
@@ -331,6 +331,16 @@ nav button[aria-current] { background: var(--iris); color: #F2ECFF; font-weight:
 .choices button { font-size: 13px; min-height: 36px; padding: 0 15px; background: var(--surface); border-color: var(--line); }
 .choices button:hover:not(:disabled) { border-color: var(--pistachio); color: var(--pistachio); background: rgba(200,255,107,.08); }
 .choices .primary { background: linear-gradient(135deg, var(--primary), #B79CFF); color: var(--on-primary); border-color: transparent; }
+.chat-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-top: 10px; }
+.choice-card {
+  display: flex; align-items: center; gap: 12px; width: 100%;
+  padding: 8px 12px 8px 8px; text-align: left; border-radius: 16px;
+  background: var(--surface-low); border: 1px solid var(--line);
+}
+.choice-card img { width: 48px; height: 48px; border-radius: 11px; object-fit: cover; flex-shrink: 0; }
+.choice-meta { display: grid; gap: 2px; min-width: 0; }
+.choice-meta strong { font-size: 13px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.choice-meta .small { color: var(--mint); font-family: var(--font-mono); }
 
 /* Docked Frosted Composer */
 #composer {
@@ -358,7 +368,8 @@ nav button[aria-current] { background: var(--iris); color: #F2ECFF; font-weight:
 #voice-in[data-state=listening] .ico-mic { display: none; }
 #voice-in[data-state=listening] .ico-stop { display: block; }
 #send-btn { box-shadow: 0 6px 18px -4px rgba(183,156,255,.45); }
-#send-btn:hover { transform: translateY(-1px) scale(1.04); }
+#send-btn:disabled { background: rgba(208,188,254,.18); color: var(--ink); border-color: rgba(208,188,254,.22); box-shadow: none; opacity: .72; }
+#send-btn:hover:not(:disabled) { transform: translateY(-1px) scale(1.04); }
 #send-btn:active { transform: scale(.95); }
 
 /* Chat Toolbar & Agent Quick Actions */
@@ -435,7 +446,7 @@ nav button[aria-current] { background: var(--iris); color: #F2ECFF; font-weight:
 #basket { display: flex; flex-direction: column; gap: 16px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 .panel { background: var(--surface); backdrop-filter: blur(18px); border: 1px solid var(--line); border-radius: 24px; padding: 20px; box-shadow: 0 10px 28px -8px rgba(0,0,0,.35); }
 .panel > button { width: 100%; }
-.panel > .small { margin-top: 8px; text-align: center; }
+#basket .panel > .small { margin-top: 8px; text-align: center; }
 .badge { font-family: var(--font-mono); font-size: 12px; font-weight: 600; color: var(--mint); background: var(--mint-bg); border: 1px solid rgba(78,222,163,.3); padding: 4px 10px; border-radius: 9999px; }
 #preferences { display: grid; gap: 4px; font-size: 13px; margin-top: 8px; }
 #cart { margin: 12px 0 16px; }
