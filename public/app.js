@@ -517,9 +517,30 @@ const cuisineArt = {
   Healthy: '/art/healthy.jpg',
   Desserts: '/art/desserts.jpg'
 }
-function thumb(cuisine, label = '') {
+function dishPhoto(name, cuisine) {
+  const n = name.toLowerCase()
+  if (/\bidli\b/.test(n)) return '/art/idli.jpg'
+  if (/\bvada\b/.test(n) && !/pav/.test(n)) return '/art/vada.jpg'
+  if (/\bfried rice\b/.test(n)) return '/art/fried-rice.jpg'
+  if (/\b(?:manchurian|chilli paneer|kung pao)\b/.test(n)) return '/art/manchurian.jpg'
+  if (/\b(?:paratha|chole bhature)\b/.test(n)) return '/art/paratha.jpg'
+  if (/\b(?:pav bhaji|vada pav|dabeli)\b/.test(n)) return '/art/pav-bhaji.jpg'
+  if (/\bkathi roll\b/.test(n)) return '/art/kathi-roll.jpg'
+  if (/\bbrownie\b/.test(n)) return '/art/brownie.jpg'
+  if (/\bcustard\b/.test(n)) return '/art/custard.jpg'
+  if (/\b(?:lemon rice|jeera rice|upma)\b/.test(n)) return '/art/rice.jpg'
+  if (/\bbiryani\b/.test(n)) return '/art/biryani.jpg'
+  if (/\bdosa\b/.test(n)) return '/art/south-indian.jpg'
+  if (/\bnoodles\b/.test(n)) return '/art/chinese.jpg'
+  if (/\b(?:salad|bowl|khichdi)\b/.test(n)) return '/art/healthy.jpg'
+  if (/\b(?:pani puri|bhel|chaat)\b/.test(n)) return '/art/street-food.jpg'
+  if (/\b(?:prawn|crab|fish)\b/.test(n)) return '/art/seafood.jpg'
+  if (/\b(?:gulab|rasmalai|chikki)\b/.test(n)) return '/art/desserts.jpg'
+  return cuisineArt[cuisine] || '/mark.svg'
+}
+function thumb(cuisine, label = '', dishName = '') {
   const img = node('img', null, 'cover-art')
-  img.src = cuisineArt[cuisine] || '/mark.svg'
+  img.src = dishName ? dishPhoto(dishName, cuisine) : (cuisineArt[cuisine] || '/mark.svg')
   img.alt = label
   img.width = 480
   img.height = 270
@@ -551,10 +572,14 @@ async function search() {
   if (!restaurants.length) results.append(node('p', 'No matching open restaurant. Try another dish or filter.'))
   for (const restaurant of restaurants) {
     const {name,id,cuisine,rating,min_price,eta_minutes} = restaurant
+    const openMenu = () => { if (!app.busy) perform('Fetching menu…', () => menu(id, args)) }
     const details = node('p', cuisine + ' · ★ ' + rating + ' · From ' + money(min_price) + ' · ' + eta_minutes + ' min')
-    const info = group('card-body', node('h3', name), details, button('View menu · ' + id,
-      () => perform('Fetching menu…', () => menu(id, args)), 'link'))
-    results.append(group('card media-card', thumb(cuisine, name), info))
+    const linkBtn = button('View menu · ' + id, openMenu, 'link')
+    linkBtn.onclick = event => { event.stopPropagation(); openMenu() }
+    const info = group('card-body', node('h3', name), details, linkBtn)
+    const card = group('card media-card is-clickable', thumb(cuisine, name), info)
+    card.onclick = openMenu
+    results.append(card)
   }
 }
 submit('#search', () => perform('Searching menus…', search))
@@ -591,7 +616,7 @@ async function menu(restaurant_id, filters) {
     const allergy = dish.allergens.length ? 'Contains ' + dish.allergens.map(allergenName).join(', ') : 'No listed allergens'
     const info = group('card-body', group('between', node('h3', dish.name), node('strong', money(dish.price))),
       node('p', labels.join(' · ')), node('p', allergy, 'small'), group('choices', add))
-    results.append(group('card media-card', thumb(restaurant.cuisine, ''), info))
+    results.append(group('card media-card', thumb(restaurant.cuisine, dish.name, dish.name), info))
   }
 }
 
