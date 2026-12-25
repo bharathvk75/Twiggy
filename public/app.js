@@ -868,7 +868,7 @@ const cuisineArt = {
 }
 function dishPhoto(name, cuisine) {
   const n = name.toLowerCase()
-  if (/\bidli\b/.test(n)) return '/art/idli.jpg'
+  if (/\b(?:idli|upma)\b/.test(n)) return '/art/idli.jpg'
   if (/\bvada\b/.test(n) && !/pav/.test(n)) return '/art/vada.jpg'
   if (/\bfried rice\b/.test(n)) return '/art/fried-rice.jpg'
   if (/\b(?:manchurian|chilli paneer|kung pao)\b/.test(n)) return '/art/manchurian.jpg'
@@ -877,19 +877,20 @@ function dishPhoto(name, cuisine) {
   if (/\bkathi roll\b/.test(n)) return '/art/kathi-roll.jpg'
   if (/\bbrownie\b/.test(n)) return '/art/brownie.jpg'
   if (/\bcustard\b/.test(n)) return '/art/custard.jpg'
-  if (/\b(?:lemon rice|jeera rice|upma)\b/.test(n)) return '/art/rice.jpg'
+  if (/\b(?:lemon rice|jeera rice)\b/.test(n)) return '/art/rice.jpg'
   if (/\bbiryani\b/.test(n)) return '/art/biryani.jpg'
   if (/\bdosa\b/.test(n)) return '/art/south-indian.jpg'
-  if (/\bnoodles\b/.test(n)) return '/art/chinese.jpg'
-  if (/\b(?:salad|bowl|khichdi)\b/.test(n)) return '/art/healthy.jpg'
+  if (/\b(?:noodles|hakka|wok|dragon)\b/.test(n)) return '/art/chinese.jpg'
+  if (/\b(?:salad|bowl|khichdi|sprouts)\b/.test(n)) return '/art/healthy.jpg'
   if (/\b(?:pani puri|bhel|chaat)\b/.test(n)) return '/art/street-food.jpg'
-  if (/\b(?:prawn|crab|fish)\b/.test(n)) return '/art/seafood.jpg'
-  if (/\b(?:gulab|rasmalai|chikki)\b/.test(n)) return '/art/desserts.jpg'
+  if (/\b(?:prawn|crab|fish|coastal|seafood)\b/.test(n)) return '/art/seafood.jpg'
+  if (/\b(?:gulab|rasmalai|chikki|sweet)\b/.test(n)) return '/art/desserts.jpg'
+  if (/\b(?:tadka|butter chicken|chettinad|dal makhani|kadai|paneer|rogan|thali)\b/.test(n)) return '/art/north-indian.jpg'
   return cuisineArt[cuisine] || '/mark.svg'
 }
 function thumb(cuisine, label = '', dishName = '') {
   const img = node('img', null, 'cover-art')
-  img.src = dishName ? dishPhoto(dishName, cuisine) : (cuisineArt[cuisine] || '/mark.svg')
+  img.src = dishPhoto(dishName || label, cuisine)
   img.alt = label
   img.width = 480
   img.height = 270
@@ -925,10 +926,12 @@ async function search() {
     const cover = group('cover-wrap', thumb(cuisine, name),
       node('span', '★ ' + rating, 'cover-pill left'),
       node('span', eta_minutes + ' min', 'cover-pill right'))
-    const details = node('p', cuisine + ' · From ' + money(min_price))
-    const linkBtn = button('View menu · ' + id, openMenu, 'link')
+    const meta = group('meta-pills',
+      node('span', cuisine, 'meta-chip'),
+      node('span', 'From ' + money(min_price), 'meta-chip mono'))
+    const linkBtn = button('View menu · ' + id, openMenu, 'card-cta')
     linkBtn.onclick = event => { event.stopPropagation(); openMenu() }
-    const info = group('card-body', node('h3', name), details, linkBtn)
+    const info = group('card-body', node('h3', name), meta, linkBtn)
     const card = group('card media-card is-clickable', cover, info)
     card.onclick = openMenu
     results.append(card)
@@ -962,14 +965,18 @@ async function menu(restaurant_id, filters) {
   const matching = dishes.filter(dish => visible(dish, restaurant, filters))
   if (!matching.length) results.append(node('p', 'No dishes match your current filters.'))
   for (const dish of matching) {
-    const add = button('Add ' + dish.id, () => edit({dish_id: dish.id}), 'lime')
+    const add = button('Add ' + dish.id, () => edit({dish_id: dish.id}), 'lime card-cta')
     const cover = group('cover-wrap', thumb(restaurant.cuisine, dish.name, dish.name),
       node('span', dish.veg_type.toUpperCase() + (dish.jain_friendly ? ' · JAIN' : ''), 'cover-pill left diet-' + dish.veg_type),
       node('span', dish.eta_minutes + ' min', 'cover-pill right'))
-    const labels = ['Spice ' + dish.spice_level + '/5', dish.rating ? '★ ' + dish.rating : ''].filter(Boolean)
-    const allergy = dish.allergens.length ? 'Contains ' + dish.allergens.map(allergenName).join(', ') : 'No listed allergens'
+    const spice = 'Spice ' + dish.spice_level + '/5'
+    const meta = group('meta-pills',
+      node('span', spice, 'meta-chip'),
+      ...(dish.rating ? [node('span', '★ ' + dish.rating, 'meta-chip')] : []),
+      node('span', dish.allergens.length ? 'Contains ' + dish.allergens.map(allergenName).join(', ') : 'Allergen-free',
+        dish.allergens.length ? 'meta-chip warn' : 'meta-chip safe'))
     const info = group('card-body', group('between', node('h3', dish.name), node('strong', money(dish.price))),
-      node('p', labels.join(' · ')), node('p', allergy, 'small'), group('choices', add))
+      meta, add)
     results.append(group('card media-card', cover, info))
   }
 }
@@ -990,17 +997,37 @@ function orderStepper(status) {
   })
   return wrap
 }
+function orderItemsPreview(cart) {
+  const wrap = group('order-items')
+  for (const item of cart.items) {
+    const img = document.createElement('img')
+    img.src = dishPhoto(item.name, '')
+    img.alt = item.name
+    img.width = 40
+    img.height = 40
+    img.loading = 'lazy'
+    const text = group('order-item-text',
+      node('strong', `${item.quantity} × ${item.name}`),
+      node('span', `${money(item.price)} each`, 'small'))
+    const row = group('order-item-row', img, text, node('strong', money(item.quantity * item.price), 'mono'))
+    wrap.append(row)
+  }
+  return wrap
+}
 function orderCard(order) {
   const state = order.status.toLowerCase().replaceAll('_', ' ')
   const live = !['CANCELLED', 'DELIVERED'].includes(order.status)
   const titleWrap = group('order-title',
-    live ? node('span', null, 'live-dot') : node('span', '✓', 'done-mark'),
+    live ? node('span', null, 'live-dot') : node('span', order.status === 'CANCELLED' ? '✕' : '✓', 'done-mark' + (order.status === 'CANCELLED' ? ' is-cancelled' : '')),
     node('h3', state[0].toUpperCase() + state.slice(1)))
-  const card = group('card order-card' + (live ? ' is-live' : ''), group('between', titleWrap,
-    node('span', money(order.cart.total), 'badge')),
-    node('p', new Date(order.created_at).toLocaleString('en-IN') + ' · ' + order.order_id, 'small'),
+  const meta = group('order-meta',
+    node('span', new Date(order.created_at).toLocaleString('en-IN'), 'small'),
+    node('span', order.order_id.slice(0, 8), 'order-id-pill mono'))
+  const card = group('card order-card' + (live ? ' is-live' : ''),
+    group('between', titleWrap, node('span', money(order.cart.total), 'badge')),
+    meta,
     orderStepper(order.status),
-    receipt(order.cart))
+    orderItemsPreview(order.cart))
   card.dataset.order = order.order_id
   card.dataset.status = order.status
   function update(action) {
