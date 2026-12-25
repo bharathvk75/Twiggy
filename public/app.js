@@ -5,6 +5,20 @@ const app = { profile: null, cart: null, signup: false, busy: false, confirmatio
 initSplash()
 initSnow()
 initSmoothCursor()
+const savedTheme = (() => { try { return localStorage.getItem('twiggy-theme') } catch { return null } })()
+function applyTheme(theme) {
+  const next = theme === 'light' ? 'light' : 'dark'
+  document.documentElement.dataset.theme = next
+  const btn = $('#theme-toggle')
+  if (btn) {
+    btn.textContent = next === 'dark' ? 'Light' : 'Dark'
+    btn.setAttribute('aria-pressed', String(next === 'light'))
+  }
+  const meta = document.querySelector('meta[name=theme-color]')
+  if (meta) meta.setAttribute('content', next === 'dark' ? '#0F0C1A' : '#F5F2FC')
+  try { localStorage.setItem('twiggy-theme', next) } catch {}
+}
+applyTheme(savedTheme || 'dark')
 const modal = $('#profile-modal')
 const messageInput = $('#message')
 // Older browsers may expose getRandomValues without the UUID convenience API.
@@ -97,6 +111,7 @@ function submit(selector, fn) {
   }
 }
 bind('#notice', () => { $('#notice').textContent = '' })
+bind('#theme-toggle', () => applyTheme(document.documentElement.dataset.theme === 'light' ? 'dark' : 'light'))
 
 function switchAuth(signup) {
   app.signup = signup
