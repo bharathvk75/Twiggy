@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Twiggy Genie</title>
-  <meta name="theme-color" content="#08060E">
+  <meta name="theme-color" content="#111214">
   <link rel="icon" href="/mark.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -14,97 +14,128 @@
 </head>
 <body>
   <div id="theme-wipe" aria-hidden="true"></div>
-  <div id="aurora" aria-hidden="true"><span></span><span></span><span></span></div>
   <div id="splash" aria-hidden="true">
-    <div class="splash-glow"></div>
     <div class="splash-inner">
-      <svg class="splash-mark" viewBox="0 0 64 64" width="108" height="108" fill="none" aria-hidden="true">
-        <defs>
-          <linearGradient id="sRibbon" x1="6" y1="12" x2="58" y2="54" gradientUnits="userSpaceOnUse">
-            <stop stop-color="#D0BCFE"/>
-            <stop offset="0.58" stop-color="#8B6CE8"/>
-            <stop offset="1" stop-color="#4E318C"/>
-          </linearGradient>
-        </defs>
-        <path class="rib-stem" d="M26 21L41 18L33 55H18L26 21Z" fill="url(#sRibbon)"/>
-        <path class="rib-fold" d="M26 21L41 18L38.2 31L26 21Z" fill="#2A125C"/>
-        <path class="rib-top" d="M6 21.5L54 11.5L58 21.5L10 31.5L6 21.5Z" fill="#D0BCFE"/>
-        <path class="rib-edge" d="M10.5 22.8L52.8 14" stroke="#C8FF6B" stroke-width="1.8" stroke-linecap="round"/>
-      </svg>
+      <div class="splash-badge">
+        <img src="/mark.svg" width="56" height="56" alt="">
+      </div>
       <div class="splash-title">Twiggy <span>Genie</span></div>
-      <div class="splash-rule"><span></span><i></i><span></span></div>
-      <div class="splash-sub">Merry Christmas &amp; Happy New Year · 2026 → 2027</div>
+      <div class="splash-sub">Smart Kitchen &amp; Food Concierge</div>
     </div>
     <button type="button" class="splash-skip" tabindex="-1">Skip</button>
   </div>
-  <div id="snow" aria-hidden="true"></div>
-  <header>
-    <div class="brand"><img src="/mark.svg" width="42" height="42" alt="">Twiggy <span>Genie</span></div>
-    <nav aria-label="Main" hidden>
-      <button data-page="chat" aria-current="page">Ask Genie</button>
-      <button data-page="explore">Explore</button>
-      <button data-page="orders">Orders</button>
-      <button data-page="basket" id="cart-tab">Cart</button>
-    </nav>
-    <div class="header-actions">
-      <button type="button" id="theme-toggle" class="theme-btn" aria-pressed="false" aria-label="Switch color theme" title="Switch Light / Dark mode">Light</button>
-      <button id="account" hidden>Profile</button>
-      <span id="sandbox">✦ Season’s Greetings · 2026–27</span>
-    </div>
-  </header>
+
   <p id="notice" role="alert"></p>
   <p id="loading" role="status" class="visually-hidden"></p>
+
   <main>
+    <!-- Welcome / Auth Screen -->
     <section id="welcome" hidden>
-      <div class="hero">
-        <div class="hero-orb orb-a" aria-hidden="true"></div>
-        <div class="hero-orb orb-b" aria-hidden="true"></div>
-        <div class="eyebrow">✦ Meet Genie</div>
-        <h1>What’s for <em>dinner?</em></h1>
-        <p>Find a meal that fits your diet, budget and delivery time. You’ll see the cart before you decide.</p>
-        <div class="hero-pills" aria-hidden="true">
-          <span class="hero-pill">⚡ Instant cart preview</span>
-          <span class="hero-pill">🛡️ Allergy &amp; budget guard</span>
-          <span class="hero-pill">🎙️ Voice ordering</span>
+      <div class="welcome-top">
+        <div class="brand"><img src="/mark.svg" width="36" height="36" alt="">Twiggy <span>Genie</span></div>
+        <div class="header-actions">
+          <button type="button" id="theme-toggle-welcome" class="theme-btn" aria-label="Switch color theme">☀ Light</button>
+          <span id="sandbox">MCP Verified · Safe Ordering</span>
         </div>
-        <img src="/dosa.svg" width="470" height="310" alt="Illustrated dosa with chutney and sambar">
       </div>
-      <div class="auth">
-        <h2 id="auth-title">Sign in</h2>
-        <p id="auth-note">Pick up where you left off.</p>
-        <form id="credentials" method="post">
-          <label>Email<input name="email" type="email" maxlength="254" autocomplete="email" required></label>
-          <label>Password<input name="password" type="password" minlength="10" maxlength="128" autocomplete="current-password" required></label>
-          <div id="signup-fields"></div>
-          <button id="login" class="primary">Sign in</button>
-        </form>
-        <button class="link" id="switch">New here? Create an account</button>
-        <div class="divider">or</div>
-        <button id="demo" class="lime">Try a demo <span aria-hidden="true">↗</span></button>
-        <p class="small">Fresh Bengaluru account · Vegetarian · ₹1,000 budget. Demo access ends when you sign out.</p>
+      <div class="welcome-grid">
+        <div class="hero">
+          <div class="eyebrow">Smart Food Concierge</div>
+          <h1>Craving something <em>delicious?</em></h1>
+          <p>Discover local menus, customize by diet and allergies, and review every item in your ticket before placing an order.</p>
+          <div class="hero-pills" aria-hidden="true">
+            <span class="hero-pill">⚡ Live Cart Ticket</span>
+            <span class="hero-pill">🛡️ Allergy &amp; Budget Guard</span>
+            <span class="hero-pill">🎙️ Voice &amp; Hinglish</span>
+          </div>
+          <img src="/dosa.svg" width="440" height="290" alt="Illustrated dosa with chutney and sambar">
+        </div>
+        <div class="auth">
+          <h2 id="auth-title">Sign in</h2>
+          <p id="auth-note">Pick up where you left off.</p>
+          <form id="credentials" method="post">
+            <label>Email<input name="email" type="email" maxlength="254" autocomplete="email" required placeholder="you@example.com"></label>
+            <label>Password<input name="password" type="password" minlength="10" maxlength="128" autocomplete="current-password" required placeholder="At least 10 characters"></label>
+            <div id="signup-fields"></div>
+            <button id="login" class="primary">Sign in</button>
+          </form>
+          <button class="link" id="switch">New here? Create an account</button>
+          <div class="divider">or</div>
+          <button id="demo" class="lime">Try instant demo <span aria-hidden="true">↗</span></button>
+          <p class="small">Fresh Bengaluru account · Vegetarian · ₹1,000 cap. Demo resets on sign out.</p>
+        </div>
       </div>
     </section>
+
+    <!-- 3-Column Studio App Shell -->
     <div id="desk" hidden>
+      <!-- Left Vertical Navigation Rail -->
+      <aside class="sidebar" aria-label="App navigation">
+        <div class="brand-rail" title="Twiggy Genie">
+          <img src="/mark.svg" width="34" height="34" alt="">
+          <span class="rail-brand-text">Twiggy</span>
+        </div>
+
+        <nav aria-label="Main" hidden>
+          <button data-page="chat" aria-current="page" title="Ask Genie">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            <span>Ask Genie</span>
+          </button>
+          <button data-page="explore" title="Explore Menus">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/></svg>
+            <span>Explore</span>
+          </button>
+          <button data-page="orders" title="Orders &amp; Safety">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            <span>Orders</span>
+          </button>
+          <button data-page="basket" id="cart-tab" title="Cart">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+            <span>Cart</span>
+          </button>
+        </nav>
+
+        <div class="rail-footer">
+          <button type="button" id="theme-toggle" class="rail-icon-btn" aria-pressed="false" aria-label="Switch color theme" title="Switch Light / Dark mode">☀ Light</button>
+          <button id="account" hidden class="rail-profile-btn" title="Delivery Profile">Profile</button>
+        </div>
+      </aside>
+
+      <!-- Center Workspace -->
       <div id="workspace">
+        <!-- Unified Top Bar with Quick Search -->
+        <div class="topbar">
+          <form id="quick-search" class="topbar-search" role="search">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input id="quick-query" type="search" placeholder="Search dishes, restaurants, or cuisines…" maxlength="80" aria-label="Quick search menus">
+            <button type="submit" class="topbar-go">Search</button>
+          </form>
+          <div class="topbar-chips">
+            <button type="button" id="surprise-btn" class="chip-btn accent-chip" title="Pick a safe surprise dish">🎲 Surprise me</button>
+          </div>
+        </div>
+
+        <!-- Ask Genie Chat View -->
         <section id="chat" aria-label="Ask Genie">
           <div class="chat-toolbar">
             <div class="agent-quick" aria-label="Agent quick actions">
-              <button type="button" class="chip-btn" data-agent="Show my cart">🛒 Cart</button>
-              <button type="button" class="chip-btn" data-agent="Track my order">🛵 Track</button>
+              <button type="button" class="chip-btn" data-agent="Show my cart">🛒 Show cart</button>
+              <button type="button" class="chip-btn" data-agent="Track my order">🛵 Track order</button>
               <button type="button" class="chip-btn" data-agent="My usual">⭐ My usual</button>
-              <button type="button" class="chip-btn" id="agent-rescue">🛟 Rescue</button>
+              <button type="button" class="chip-btn" id="agent-rescue">🛟 Cart rescue</button>
             </div>
-            <button type="button" id="clear-chat" class="chip-btn">✨ Clear chat</button>
+            <button type="button" id="clear-chat" class="chip-btn">Clear</button>
           </div>
           <div id="conversation">
             <div id="intro">
-              <div class="hero">
-                <div class="hero-orb orb-a" aria-hidden="true"></div>
-                <div class="eyebrow" id="location"></div>
-                <h1>What sounds <em>good today?</em></h1>
-                <img src="/dosa.svg" width="470" height="310" alt="">
+              <div class="promo-banner">
+                <div class="promo-copy">
+                  <div class="eyebrow" id="location"></div>
+                  <h1>What sounds <em>good today?</em></h1>
+                  <p>Ask Genie in English or Hinglish, or tap a craving below. Every dish is checked against your diet, allergies, and budget.</p>
+                </div>
+                <img src="/dosa.svg" width="240" height="160" alt="">
               </div>
-              <p class="intro-copy">Ask Genie for a meal or browse local menus. Orders are simulated.</p>
               <div class="choices" id="prompts"></div>
             </div>
             <div id="messages" role="log" aria-label="Conversation" aria-live="polite"></div>
@@ -122,7 +153,7 @@
           </div>
           <form id="composer">
             <label for="message" class="visually-hidden">Message Genie</label>
-            <input id="message" autocomplete="off" placeholder="Ask Genie…" maxlength="500" required>
+            <input id="message" autocomplete="off" placeholder="Ask Genie… e.g. “ek dosa bina peanut” or “make it cheaper”" maxlength="500" required>
             <button type="button" id="voice-in" data-state="idle" aria-label="Speak order" title="Voice input">
               <svg class="ico-mic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
               <svg class="ico-stop" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="3"/></svg>
@@ -133,9 +164,56 @@
           </form>
           <p class="small" id="tip">Try “make it two”, “ek dosa bina peanut”, “make it cheaper” or “my usual”.</p>
         </section>
+
+        <!-- Explore Showcase View -->
         <section id="explore" hidden>
-          <h1>Explore menus</h1>
-          <p id="scope"></p>
+          <div class="section-head">
+            <div>
+              <h1>Categories &amp; Menus</h1>
+              <p id="scope"></p>
+            </div>
+          </div>
+
+          <!-- Circular Category Bubbles (Dribbble Showcase Style) -->
+          <div id="cuisine-bubbles" class="category-strip" aria-label="Browse by cuisine">
+            <button type="button" class="cat-bubble is-active" data-cuisine="">
+              <span class="cat-ring"><img src="/art/biryani.jpg" alt="" width="54" height="54"></span>
+              <span>All</span>
+            </button>
+            <button type="button" class="cat-bubble" data-cuisine="South Indian">
+              <span class="cat-ring"><img src="/art/south-indian.jpg" alt="" width="54" height="54"></span>
+              <span>South Indian</span>
+            </button>
+            <button type="button" class="cat-bubble" data-cuisine="North Indian">
+              <span class="cat-ring"><img src="/art/north-indian.jpg" alt="" width="54" height="54"></span>
+              <span>North Indian</span>
+            </button>
+            <button type="button" class="cat-bubble" data-cuisine="Biryani">
+              <span class="cat-ring"><img src="/art/biryani.jpg" alt="" width="54" height="54"></span>
+              <span>Biryani</span>
+            </button>
+            <button type="button" class="cat-bubble" data-cuisine="Chinese">
+              <span class="cat-ring"><img src="/art/chinese.jpg" alt="" width="54" height="54"></span>
+              <span>Chinese</span>
+            </button>
+            <button type="button" class="cat-bubble" data-cuisine="Street Food">
+              <span class="cat-ring"><img src="/art/street-food.jpg" alt="" width="54" height="54"></span>
+              <span>Street Food</span>
+            </button>
+            <button type="button" class="cat-bubble" data-cuisine="Healthy">
+              <span class="cat-ring"><img src="/art/healthy.jpg" alt="" width="54" height="54"></span>
+              <span>Healthy</span>
+            </button>
+            <button type="button" class="cat-bubble" data-cuisine="Seafood">
+              <span class="cat-ring"><img src="/art/seafood.jpg" alt="" width="54" height="54"></span>
+              <span>Seafood</span>
+            </button>
+            <button type="button" class="cat-bubble" data-cuisine="Desserts">
+              <span class="cat-ring"><img src="/art/desserts.jpg" alt="" width="54" height="54"></span>
+              <span>Desserts</span>
+            </button>
+          </div>
+
           <form id="search">
             <div class="row">
               <label>Dish or restaurant<input name="query" type="search" placeholder="Search menus" maxlength="80"></label>
@@ -153,8 +231,9 @@
               </div>
               <label class="check"><input type="checkbox" name="veg"> Vegetarian only</label>
             </details>
-            <button class="primary">Search</button>
+            <button class="primary">Apply filters</button>
           </form>
+
           <div id="explore-chips" class="choices" aria-label="Quick filters">
             <button type="button" data-filter="all" aria-pressed="true">✨ All</button>
             <button type="button" data-filter="veg" aria-pressed="false">🥬 Veg only</button>
@@ -164,9 +243,16 @@
           </div>
           <div id="results" aria-live="polite"></div>
         </section>
+
+        <!-- Orders & Safety View -->
         <section id="orders" hidden>
-          <div class="between"><h1>Orders</h1><button id="refresh">Refresh</button></div>
-          <p id="updates" role="status">Checking simulated deliveries…</p>
+          <div class="between">
+            <div>
+              <h1>Order Reports</h1>
+              <p id="updates" role="status">Checking simulated deliveries…</p>
+            </div>
+            <button id="refresh" class="chip-btn">↻ Refresh</button>
+          </div>
           <div id="history" aria-live="polite"></div>
           <details id="safety-log-wrap" class="panel">
             <summary>Safety &amp; action log</summary>
@@ -180,9 +266,22 @@
           </details>
         </section>
       </div>
+
+      <!-- Right Ticket Cart Rail -->
       <aside id="basket" aria-label="Your cart">
-        <div class="panel">
-          <div class="between"><h2>Your cart</h2><span class="badge" id="count"></span></div>
+        <div class="panel address-card">
+          <div class="between">
+            <span class="address-label">DELIVERY PROFILE</span>
+            <button class="chip-btn" id="edit">Edit</button>
+          </div>
+          <div id="preferences"></div>
+        </div>
+
+        <div class="panel ticket-panel">
+          <div class="between">
+            <h2>My Order</h2>
+            <span class="badge" id="count"></span>
+          </div>
           <div id="cart" aria-live="polite"></div>
           <div id="rescue" hidden>
             <button id="rescue-toggle" aria-controls="rescue-body" aria-expanded="false">Cart Rescue</button>
@@ -199,16 +298,14 @@
             </div>
             <p id="rescue-status" role="status"></p>
           </div>
+          <div class="ticket-notch" aria-hidden="true"><span></span></div>
           <button id="preview" class="primary" disabled>Review order</button>
           <p class="small">Nothing is placed until you confirm with Genie.</p>
-        </div>
-        <div class="panel">
-          <div class="between"><h3>Delivery profile</h3><button class="chip-btn" id="edit">Edit</button></div>
-          <div id="preferences"></div>
         </div>
       </aside>
     </div>
   </main>
+
   <dialog id="profile-modal" aria-labelledby="profile-title">
     <div class="between"><h2 id="profile-title">Delivery profile</h2><button id="close">Close</button></div>
     <form id="settings" method="post">
@@ -218,6 +315,7 @@
     </form>
     <button class="link" id="logout">Sign out</button>
   </dialog>
+
   <template id="fields">
     <div class="row">
       <label>City<select name="city"><option>Bengaluru</option><option>Chennai</option><option>Delhi</option><option>Hyderabad</option><option>Mumbai</option><option>Pune</option></select></label>

@@ -9,13 +9,14 @@ initInteractiveFx()
 const savedTheme = (() => { try { return localStorage.getItem('twiggy-theme') } catch { return null } })()
 function setThemeState(next) {
   document.documentElement.dataset.theme = next
-  const btn = $('#theme-toggle')
-  if (btn) {
-    btn.textContent = next === 'dark' ? '☀ Light' : '☾ Dark'
+  const label = next === 'dark' ? '☀ Light' : '☾ Dark'
+  for (const btn of [$('#theme-toggle'), $('#theme-toggle-welcome')]) {
+    if (!btn) continue
+    btn.textContent = label
     btn.setAttribute('aria-pressed', String(next === 'light'))
   }
   const meta = document.querySelector('meta[name=theme-color]')
-  if (meta) meta.setAttribute('content', next === 'dark' ? '#07050D' : '#F3EFFC')
+  if (meta) meta.setAttribute('content', next === 'dark' ? '#111214' : '#F4F6F9')
   try { localStorage.setItem('twiggy-theme', next) } catch {}
 }
 function applyTheme(theme, animate = false) {
@@ -129,7 +130,9 @@ function submit(selector, fn) {
   }
 }
 bind('#notice', () => { $('#notice').textContent = '' })
-bind('#theme-toggle', () => applyTheme(document.documentElement.dataset.theme === 'light' ? 'dark' : 'light', true))
+const toggleTheme = () => applyTheme(document.documentElement.dataset.theme === 'light' ? 'dark' : 'light', true)
+bind('#theme-toggle', toggleTheme)
+if ($('#theme-toggle-welcome')) bind('#theme-toggle-welcome', toggleTheme)
 
 function switchAuth(signup) {
   app.signup = signup
@@ -294,10 +297,19 @@ function renderCart(cart) {
     minus.setAttribute('aria-label', 'Decrease ' + item.name)
     plus.setAttribute('aria-label', 'Increase ' + item.name)
     plus.disabled = item.quantity >= 50
-    content.append(group('item', node('strong', item.name), node('p', item.id + ' · ' + money(item.price) + ' each', 'small'),
-      group('between', group('between', minus, node('strong', String(item.quantity)), plus),
-        node('strong', money(item.price * item.quantity))),
-      button('Remove ' + item.id, () => change(0), 'link')))
+    const pic = document.createElement('img')
+    pic.src = dishPhoto(item.name, '')
+    pic.alt = item.name
+    pic.width = pic.height = 44
+    pic.className = 'cart-thumb'
+    pic.loading = 'lazy'
+    const head = group('cart-item-head', pic,
+      group('cart-item-info', node('strong', item.name), node('p', item.id + ' · ' + money(item.price), 'small')),
+      button('×', () => change(0), 'cart-remove'))
+    head.lastChild.setAttribute('aria-label', 'Remove ' + item.id)
+    content.append(group('item', head,
+      group('between', group('qty-stepper', minus, node('strong', String(item.quantity)), plus),
+        node('strong', money(item.price * item.quantity)))))
   }
   content.append(group('between total', node('strong', 'Total'), node('strong', money(cart.total))),
     node('p', cart.eta_minutes + ' min estimated · ' + cart.items[0].restaurant_id, 'small'))
@@ -961,6 +973,28 @@ async function search() {
   }
 }
 submit('#search', () => perform('Searching menus…', search))
+submit('#quick-search', () => {
+  const q = $('#quick-query')?.value.trim() || ''
+  $('#search').elements.query.value = q
+  navigate('explore')
+})
+for (const bubbleBtn of document.querySelectorAll('#cuisine-bubbles .cat-bubble')) {
+  bubbleBtn.addEventListener('click', () => {
+    for (const other of document.querySelectorAll('#cuisine-bubbles .cat-bubble')) {
+      other.classList.toggle('is-active', other === bubbleBtn)
+    }
+    $('#search').elements.cuisine.value = bubbleBtn.dataset.cuisine || ''
+    if (!app.busy) perform('Searching menus…', search)
+  })
+}
+if ($('#surprise-btn')) {
+  bind('#surprise-btn', () => {
+    if (!app.profile || app.busy) return
+    const picks = ['Something spicy under 300', 'A popular South Indian dish', 'A dessert under 150', 'Healthy meal under 350']
+    const pick = picks[Math.floor(Math.random() * picks.length)]
+    send(pick)
+  })
+}
 
 // Secondary display filter only. The commerce service rechecks every mutation.
 function visible(dish, restaurant, filters) {
