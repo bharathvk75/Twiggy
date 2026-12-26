@@ -269,7 +269,13 @@ export function start(port=0,path=':memory:',host='127.0.0.1',origin?:string,tru
       } finally { await session.close() }
     } finally { busy.delete(user) }
   })
-  app.use(express.static(fileURLToPath(new URL('../public/',import.meta.url)),{dotfiles:'deny'}))
+  app.use(express.static(fileURLToPath(new URL('../public/',import.meta.url)),{
+    dotfiles:'deny',
+    setHeaders(res,path) {
+      // Only self-hosted visual assets are reusable. Never cache user or API data.
+      if (/\.(?:woff2|jpg|svg)$/i.test(path)) res.setHeader('Cache-Control','public, max-age=3600')
+    }
+  }))
   app.use((_req,res)=>{res.status(404).json({error:{code:'NOT_FOUND',message:'Unknown route.'}})})
   app.use((err:unknown,_req:Request,res:Response,_next:NextFunction)=>{
     if(res.headersSent) {res.end();return}

@@ -304,3 +304,126 @@ body:has(#desk:not([hidden]) #chat:not([hidden])),body:has(.drawer-open) {overfl
 }
 
 dialog:not([open])::backdrop {pointer-events:none;background:transparent;backdrop-filter:none}
+/* Use continuous backgrounds between stacked content, with contrast on controls. */
+html {scroll-padding-block:90px 104px}
+#opening {animation-duration:.87s}
+#opening .intro-art {animation-duration:.54s}
+#opening strong,#opening>span {animation-duration:.3s;animation-delay:.1s}
+.landing-bar,#desk .masthead,.mast-nav,.match-head,.book-stats,.ed-footer,.item,.grand-total,.card-foot,.audit-row {border:0}
+#desk .masthead {box-shadow:none;background:var(--bg);backdrop-filter:none}
+#desk .masthead::after {content:"";position:absolute;inset:100% 0 auto;height:18px;pointer-events:none;background:linear-gradient(var(--bg),transparent)}
+#desk #chat {border:0}
+#desk #chat .chat-top {background:radial-gradient(ellipse at top right,#633017,transparent 68%),#121211;margin-bottom:22px}
+#desk #chat .chat-top::after {content:"";position:absolute;inset:100% 0 auto;height:22px;pointer-events:none;background:linear-gradient(#121211,transparent)}
+.mast-nav {background:var(--parchment-2)}
+#welcome {background:#090a09;overflow:clip}
+#cuisines {position:relative;isolation:isolate;padding-top:24px;color:#fff8f0}
+#cuisines::before {content:"";position:absolute;inset:-30px -15vw 0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 65% 72%,#a3532626,transparent 63%),linear-gradient(transparent 32%,color-mix(in srgb,var(--bg) 12%,transparent) 100%)}
+#cuisines h2 {color:inherit}
+#cuisines .rail-buttons button {background:#ffffff10;color:white;border-color:#ffffff26}
+#cuisines .rail-buttons button:hover {background:#ffffff22}
+#cover {animation:none}
+.stage {mask-image:linear-gradient(90deg,transparent,#000 30%,#000 85%,transparent 98%),linear-gradient(transparent 4%,#000 19%,#000 73%,transparent 98%);mask-composite:intersect}
+.pitch>* {animation-duration:.35s;animation-delay:0s!important}
+#workspace {overflow:visible}
+#desk {overflow-x:clip;background:radial-gradient(ellipse 65% 510px at 75% 140px,#ff904615,transparent),var(--bg)}
+#desk .desk-body {min-width:0;padding-bottom:105px}
+#desk .page-enter {animation:fadeIn .18s ease-out}
+#desk #chat,#basket {animation-duration:.23s}
+#desk #chat,#basket,dialog {transition:none}
+#chat-shade,.basket-backdrop,dialog::backdrop {backdrop-filter:blur(3px)}
+#chat .message,dialog[open],.candidate,.reveal-on-scroll.is-revealed {animation-duration:.24s;animation-delay:0s}
+#desk .hero-editorial {box-shadow:none;transition:background-color .48s ease-out}
+#dashboard .hero-editorial:has(+ #feast-banner) {border-radius:30px 30px 0 0;padding-bottom:26px}
+.hero-editorial::after {content:"";position:absolute;inset:auto 0 0;height:84px;background:linear-gradient(transparent,#111814);pointer-events:none}
+.hero-editorial:not([hidden]) + #feast-banner {margin-top:-1px;border-radius:0 0 30px 30px;animation:none;transform:none}
+.hero-editorial:not([hidden]) + #feast-banner::before {content:"";position:absolute;inset:0 0 auto;height:86px;background:linear-gradient(#111814,transparent);pointer-events:none;z-index:-1}
+#feast-banner #holiday-art {mask-image:linear-gradient(transparent,black 20%)}
+#feast-banner.festive::after {animation:none}
+#feast-banner .feast-copy {position:relative;z-index:1}
+#hero-plate .orbit-dish,.vinyl::after {transition-duration:.48s}
+#hero-plate .orbit-dish img {transition-duration:.2s,.48s,.35s}
+.ing-pill {animation:none;backdrop-filter:none}
+.pending-menu>* {visibility:hidden}
+.pending-menu::before {background:radial-gradient(ellipse at 65% 60%,#523828,#121413 70%)}
+.pending-menu::after {content:"Finding dishes near you…";inset:0;display:grid;place-items:center;height:auto;color:#fff3e6;font-weight:600}
+#dashboard .match-head {padding:22px 0 0}
+#desk #dashboard .ed-section {margin:38px 0}
+#desk .platter-section,#desk #menu-book,#orders .order-card,#orders .report-accordion,#search {border:0;box-shadow:0 10px 36px #170d0707}
+#desk .platter-section {background:radial-gradient(ellipse at 20% 48%,var(--parchment-2),transparent 70%);box-shadow:none;padding-inline:0}
+#desk .craving-row,.empty-desk,.desk-order-row,.order-desk,#desk #results .media-card {border:0}
+#desk #results .media-card {content-visibility:visible}
+#desk .media-card:hover {transform:translateY(-3px)}
+#desk #menu-book .book-spine-shadow {display:none}
+#desk #menu-book .book-left {mask-image:linear-gradient(90deg,black 72%,transparent)}
+#desk .order-desk {background:radial-gradient(ellipse at 80% 10%,#512815,transparent 68%),#141413}
+#desk .ticket-tear {height:14px;margin:4px 0;background:radial-gradient(ellipse at center,#ffe2c20f,transparent 72%)}
+.ticket-tear::before,.ticket-tear::after,.ticket-tear span {display:none}
+#desk .ticket-head {backdrop-filter:none;background:linear-gradient(#181614 72%,#181614ee 90%,transparent);padding-bottom:22px}
+#desk #explore>.ed-head::before,#desk #orders>.ed-head::before,#profile-modal>.between::before {animation:none}
+#desk #explore>.ed-head::before,#desk #orders>.ed-head::before {background-size:100%,62% auto}
+#desk #explore>.ed-head,#desk #orders>.ed-head {border:0;box-shadow:none}
+#desk .ed-head>div,.hero-left,.book-right,.platter-grid>*,.menu-book>*,.card-body,.orb-copy,.chat-top,.message,.order-card,.report-accordion {min-width:0}
+#desk .card-foot,.book-page-top,.order-meta,.desk-order-row,.hero-ctas {flex-wrap:wrap}
+#desk .card-foot {gap:7px}
+#desk #chat .voice-bars {min-width:0;overflow:hidden}
+#desk #chat #voice-stage {flex-shrink:0}
+#desk #chat #voice-review {flex-shrink:0}
+#desk #chat .message {animation:fadeIn .18s ease-out}
+#desk .orbit-dish {overflow:visible}
+#desk .hero-left {border-radius:0}
+@media(min-width:821px) {
+  #desk #ask-genie {bottom:20px;right:20px;translate:none}
+  #desk #ask-genie svg {animation:none}
+  #desk #hero-title {font-size:clamp(37px,4.25vw,65px)}
+  #dashboard .hero-left {padding-right:12px}
+  #desk .masthead {min-height:70px}
+  #dashboard .acc-slice {transition:flex .32s var(--ease)}
+}
+@media(max-width:1080px) {
+  #desk #menu-book .book-left {mask-image:linear-gradient(black 70%,transparent)}
+  #desk #menu-book .book-right {padding-top:10px}
+}
+@media(max-width:820px) {
+  #desk .masthead {backdrop-filter:none}
+  #desk .masthead {position:relative}
+  #desk .mast-nav {background:var(--parchment);box-shadow:none;padding-bottom:calc(6px + env(safe-area-inset-bottom))}
+  #desk .mast-nav::before {content:"";position:absolute;inset:auto 0 100%;height:18px;pointer-events:none;background:linear-gradient(transparent,var(--parchment))}
+  #desk .desk-body {padding-bottom:22px}
+  #desk #explore>.ed-head::before,#desk #orders>.ed-head::before {background-size:100%,cover}
+  #dashboard .acc-slice {transition:flex-basis .28s var(--ease)}
+  #desk .hero-editorial:has(+ #feast-banner) {padding-bottom:44px}
+  .hero-editorial::after {height:58px}
+  #desk #chat .agent-quick {flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  #desk #chat .agent-quick button {flex-shrink:0}
+  #desk .ed-head {gap:10px}
+  #desk #dashboard .ed-section {margin:30px 0}
+  #desk .desk-order-row {grid-template-columns:minmax(0,1fr) auto}
+  #desk .desk-order-row .status-pill {grid-column:1/-1;justify-self:start}
+}
+@media(max-width:700px) {
+  .stage {mask-image:linear-gradient(transparent 1%,black 22%,black 69%,transparent 99%)}
+  #desk .hero-editorial {--size:clamp(128px,42vw,206px)}
+  #hero-plate {height:calc(var(--size)*1.55)}
+  #desk #hero-title {font-size:clamp(30px,8.2vw,44px)}
+  #desk .hero-left {padding-top:22px}
+  #desk .hero-ctas {gap:8px}
+  #desk .hero-ctas button {padding-inline:12px}
+  #desk .hero-left .dial {margin-bottom:14px}
+  #desk #hero-ingredients span {max-width:58%;padding:5px 7px}
+  #desk #feast-banner {padding-top:18px}
+  #desk #year-clock {right:7%;bottom:26px}
+  .card-body .mono {font-size:13px}
+  #desk .step-label {letter-spacing:-.025em}
+  #desk .order-desk {padding:18px}
+  #desk #chat .chat-top {padding-bottom:8px;margin-bottom:18px}
+  #desk #chat .chat-top::after {height:18px}
+}
+@media(max-height:540px) {
+  #desk #chat {height:100dvh;bottom:0;border-radius:12px}
+  #desk #chat .agent-quick,#desk #chat .orb-copy .small {display:none}
+  #desk #chat .chat-top {padding-block:6px}
+  #desk #minimize {top:5px}
+  #desk #chat .kitchen-hero {min-height:0}
+}
+@media(prefers-reduced-motion:reduce){#desk * {animation:none!important;transition:none!important}}

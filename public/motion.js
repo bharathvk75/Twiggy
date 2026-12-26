@@ -6,32 +6,16 @@ const ease = 'cubic-bezier(.18,.82,.2,1)'
 const hues = ['#893315','#225039','#782738','#653214','#343153','#72301a','#204243','#783b22']
 
 export function initMotion() {
-  const fab = $('#ask-genie')
-  let frame = 0
-  const avoidButtons = () => {
-    if (frame) return
-    frame = requestAnimationFrame(() => {
-      frame = 0
-      if (innerWidth <= 820 || $('#desk').hidden) return
-      const left = innerWidth - 190
-      const bottom = innerHeight - 28
-      const buttons = document.querySelectorAll('#workspace > section:not([hidden]):not(#chat) button:not(.acc-slice,.orbit-dish)')
-      let lift = 0
-      for (const el of buttons) {
-        const r = el.getBoundingClientRect()
-        if (r.right > left && r.bottom > bottom - 62 && r.top < bottom) lift = Math.max(lift, bottom - r.top + 8)
-      }
-      fab.style.setProperty('--lift', -Math.min(105, lift) + 'px')
-    })
-  }
-  window.addEventListener('scroll', avoidButtons, {passive:true})
-  window.addEventListener('resize', avoidButtons)
-  new ResizeObserver(avoidButtons).observe($('#workspace'))
-  $('#workspace').addEventListener('animationend', avoidButtons)
   const opening = $('#opening')
   const finish = () => opening.remove()
-  if (reduced.matches) finish()
+  let seen = false
+  try {
+    seen = sessionStorage.getItem('twiggy-intro') === 'seen'
+    sessionStorage.setItem('twiggy-intro','seen')
+  } catch {}
+  if (reduced.matches || seen) finish()
   else {
+    opening.hidden = false
     for (let i = 0; i < 12; i++) {
       const star = node('i', i % 3 ? '✦' : '❄')
       star.style.setProperty('--angle', i * 30 + 'deg')
@@ -52,27 +36,6 @@ export function initMotion() {
     opening.lastElementChild.textContent = '❄   Merry Christmas   ·   Happy ' + year + '   ✧'
     for (const brand of document.querySelectorAll('.brand')) brand.append(node('i', '✧', 'glint'))
   } else if (opening.isConnected) opening.lastElementChild.textContent = '✦   Your cravings, granted.'
-  // Reveal lists as they enter the viewport, including dynamically loaded results.
-  const reveal = new IntersectionObserver(entries => {
-    for (const entry of entries) {
-      if (!entry.isIntersecting) continue
-      const el = entry.target
-      reveal.unobserve(el)
-      if (reduced.matches) continue
-      const column = Math.max(0, Math.round((el.offsetLeft - el.parentElement.offsetLeft) / el.offsetWidth))
-      el.animate([{opacity:.3, transform:'perspective(850px) translateY(26px) rotateX(-9deg)'}, {opacity:1, transform:'none'}],
-        {duration:540, delay:Math.min(column,5)*52, easing:ease, fill:'backwards'})
-    }
-  })
-  const watcher = new MutationObserver(records => {
-    for (const record of records) {
-      for (const el of record.removedNodes) if (el.nodeType === 1) reveal.unobserve(el)
-      for (const el of record.addedNodes) {
-        if (el.matches?.('.media-card,.order-card,.candidate,.kpi-card,.craving-row,.desk-order-row')) reveal.observe(el)
-      }
-    }
-  })
-  watcher.observe($('#workspace'), {childList:true, subtree:true})
   document.addEventListener('toggle', e => {
     if (reduced.matches || !e.target.matches('details[open]')) return
     for (const child of e.target.querySelectorAll(':scope > :not(summary)')) {
@@ -128,8 +91,8 @@ export function mountWheel(entries, render, inspect) {
       const layers = hero.querySelectorAll('#hero-title, #hero-desc, .hero-ctas, .hero-meta-strip, #hero-ingredients')
       layers.forEach((el, i) => {
         el.getAnimations().forEach(a => a.cancel())
-        el.animate([{opacity:0,translate:'0 22px',clipPath:'inset(0 0 75% 0)'},{opacity:1,translate:'0 0',clipPath:'inset(-20%)'}],
-          {duration:490,delay:45*i,easing:ease,fill:'backwards'})
+        el.animate([{opacity:0,translate:'0 7px'},{opacity:1,translate:'0 0'}],
+          {duration:270,delay:18*i,easing:ease,fill:'backwards'})
       })
     }
   }

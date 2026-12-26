@@ -268,6 +268,7 @@ function renderAccordion() {
     btn.type = 'button'
     btn.className = 'acc-slice' + (idx === 0 ? ' is-open' : '')
     const img = document.createElement('img')
+    img.loading = 'lazy'
     img.src = c.img
     img.alt = c.name
     img.decoding = 'async'
@@ -414,7 +415,7 @@ bind('#book-next', () => {
   renderBookSpread(true)
 })
 
-async function enter(profile) {
+async function enter(profile, cuisine = '') {
   $('#auth').close()
   window.scrollTo(0,0)
   app.profile = profile
@@ -440,8 +441,16 @@ async function enter(profile) {
   }).catch(() => {})
 
   $('#intro').hidden = $('#messages').childElementCount > 0
-  showPage('dashboard')
-  await Promise.all([loadCart(), loadDashboard()])
+  app.bookDishes = []
+  $('#dash-orders').replaceChildren()
+  if (cuisine) {
+    $('#search').elements.cuisine.value = cuisine
+    showPage('explore')
+    await Promise.all([loadCart(), search()])
+  } else {
+    showPage('dashboard')
+    await Promise.all([loadCart(), loadDashboard()])
+  }
 }
 
 submit('#credentials', form => perform(app.signup ? 'Creating account…' : 'Signing in…', async () => {
@@ -463,12 +472,7 @@ initDiscovery(signup => {
     email: 'demo-' + randomId() + '@example.com', password: randomId(),
     city: 'Bengaluru', address: 'City centre', diet: 'veg', allergens: [], budget: 1000
   })
-  await enter(response.profile)
-  if (cuisine) {
-    $('#search').elements.cuisine.value = cuisine
-    showPage('explore')
-    await search()
-  }
+  await enter(response.profile, cuisine)
 }))
 bind('#logout', () => perform('Signing out…', async () => { await api('/logout', {}); signOut() }))
 
@@ -560,11 +564,7 @@ function showPage(page) {
     const el = $('#' + name)
     const active = page === name
     el.hidden = !active
-    if (active) {
-      el.classList.remove('page-enter')
-      void el.offsetWidth
-      el.classList.add('page-enter')
-    }
+    el.classList.toggle('page-enter', active)
   }
   if (page !== 'orders') events?.close()
 }
@@ -588,9 +588,19 @@ mobile.onchange = () => {
 
 // Dashboard Loader (Hero Dish + Menu Book + Craving Strip + Order Desk!)
 async function loadDashboard() {
-  app.bookDishes = []
-  for (const el of document.querySelectorAll('.hero-editorial, .match-head, .book-section, .craving-list')) el.hidden = true
   if (!app.profile) return
+  await Promise.all([loadFeatured(), loadRecentOrders()])
+}
+
+async function loadFeatured() {
+  const hero = $('.hero-editorial')
+  const sections = document.querySelectorAll('.match-head, .book-section, .craving-list')
+  if (!app.bookDishes.length) {
+    hero.hidden = false
+    hero.inert = true
+    hero.classList.add('pending-menu')
+    for (const el of sections) el.hidden = true
+  }
   try {
     const { restaurants } = await tool('search_restaurants', {})
     const prioritized = [...restaurants].sort((a, b) => {
@@ -599,25 +609,22 @@ async function loadDashboard() {
       return aDes - bDes || b.rating - a.rating
     })
     const collected = []
-    const seenCuisines = new Set()
-    for (const r of prioritized.slice(0, 10)) {
-      try {
-        const { dishes } = await tool('get_menu', { restaurant_id: r.id })
-        const safe = dishes.filter(d => visible(d, r, {}))
-        for (const d of safe.slice(0, 2)) {
-          if (!seenCuisines.has(r.cuisine) || collected.length < 10) {
-            collected.push({ dish: d, restaurant: r })
-            seenCuisines.add(r.cuisine)
-          }
-          if (collected.length >= 10) break
-        }
-      } catch {}
-      if (collected.length >= 10) break
+    // Preserve restaurant rank regardless of network completion order.
+    for (let offset = 0; offset < Math.min(10, prioritized.length) && collected.length < 10; offset += 3) {
+      const batch = prioritized.slice(offset, Math.min(offset + 3,10))
+      const menus = await Promise.allSettled(batch.map(r => tool('get_menu',{restaurant_id:r.id})))
+      if (!app.profile) return
+      menus.forEach((menu, i) => {
+        if (menu.status !== 'fulfilled') return
+        const restaurant = batch[i]
+        const safe = menu.value.dishes.filter(d => visible(d,restaurant,{}))
+        for (const dish of safe.slice(0,Math.min(2,10-collected.length))) collected.push({dish,restaurant})
+      })
     }
+    app.bookDishes = collected
     if (collected.length) {
       for (const el of document.querySelectorAll('.hero-editorial, .match-head, .book-section, .craving-list')) el.hidden = false
       $('.match-head').hidden = collected.length < 2
-      app.bookDishes = collected
       const altIdx = collected.findIndex(e => e.dish.name !== collected[0].dish.name && e.restaurant.cuisine !== collected[0].restaurant.cuisine)
       app.bookIdx = altIdx > 0 ? altIdx : Math.min(1, collected.length - 1)
       mountWheel(collected, renderHeroDish, openDishModal)
@@ -637,8 +644,20 @@ async function loadDashboard() {
         return group('craving-row', img, group('craving-info', node('strong', dish.name), node('span', restaurant.name + ' · ' + money(dish.price))), add)
       }))
     }
-  } catch {}
+  } catch {
+    app.bookDishes = []
+    if (app.profile) $('#notice').textContent = 'Featured menus unavailable. Try Explore.'
+  } finally {
+    hero.inert = false
+    hero.classList.remove('pending-menu')
+    if (!app.bookDishes.length) {
+      hero.hidden = true
+      for (const el of sections) el.hidden = true
+    }
+  }
+}
 
+async function loadRecentOrders() {
   try {
     const { orders: list } = await api('/orders')
     const host = $('#dash-orders')
@@ -1446,9 +1465,10 @@ async function orders() {
   events?.close()
   const history = $('#history')
   history.replaceChildren()
-  const response = await api('/orders')
-  let auditEvents = []
-  try { auditEvents = (await api('/audit')).events || [] } catch {}
+  const [response, audit, storageInfo] = await Promise.all([
+    api('/orders'), api('/audit').catch(() => null), api('/storage').catch(() => null)
+  ])
+  const auditEvents = audit?.events || []
 
   const active = response.orders.filter(o => !['CANCELLED', 'DELIVERED'].includes(o.status)).length
   const blocked = auditEvents.filter(e => e.event === 'TOOL_BLOCKED').length
@@ -1471,7 +1491,7 @@ async function orders() {
 
   const log = $('#safety-log')
   log.replaceChildren()
-  if (!auditEvents.length) log.append(node('p', 'No safety events recorded yet.', 'small'))
+  if (!auditEvents.length) log.append(node('p', audit ? 'No safety events recorded yet.' : 'Could not load safety events.', 'small'))
   for (const item of auditEvents.slice(0, 20)) {
     log.append(group('audit-row',
       node('span', new Date(item.created).toLocaleTimeString('en-IN'), 'small'),
@@ -1482,7 +1502,7 @@ async function orders() {
   const storage = $('#storage-check')
   storage.replaceChildren()
   try {
-    const info = await api('/storage')
+    const info = storageInfo
     const modeText = info.mode === 'persistent' ? 'Persistent disk' : info.mode === 'ephemeral' ? 'Ephemeral (/tmp)' : 'In-memory'
     storage.append(
       group('audit-row', node('span', 'Engine', 'audit-event'), node('span', info.engine + ' · ' + modeText)),

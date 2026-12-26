@@ -137,53 +137,6 @@ export function initInteractiveFx() {
     revealObserver.observe(el)
   }
 
-  if (!matchMedia('(pointer: fine)').matches) return
-
-  let rafId = 0
-  let lastEv = null
-  let activeCard = null
-  const heroPlate = () => document.getElementById('hero-plate')
-
-  const onFrame = () => {
-    rafId = 0
-    const ev = lastEv
-    if (!ev) return
-    const target = ev.target instanceof Element ? ev.target : null
-    if (!target) return
-
-    const card = target.closest('.media-card, .order-desk-kpi')
-    if (activeCard && activeCard !== card) {
-      activeCard.style.removeProperty('--rx')
-      activeCard.style.removeProperty('--ry')
-      activeCard = null
-    }
-    if (card) {
-      const r = card.getBoundingClientRect()
-      const px = (ev.clientX - r.left) / r.width
-      const py = (ev.clientY - r.top) / r.height
-      card.style.setProperty('--mx', (px * 100).toFixed(1) + '%')
-      card.style.setProperty('--my', (py * 100).toFixed(1) + '%')
-      if (card.matches('.media-card')) {
-        card.style.setProperty('--ry', ((px - 0.5) * 6).toFixed(2) + 'deg')
-        card.style.setProperty('--rx', ((0.5 - py) * 6).toFixed(2) + 'deg')
-        activeCard = card
-      }
-    }
-
-    const plate = heroPlate()
-    if (plate && target.closest('.hero-editorial')) {
-      const r = plate.getBoundingClientRect()
-      const dx = (ev.clientX - (r.left + r.width / 2)) * 0.03
-      const dy = (ev.clientY - (r.top + r.height / 2)) * 0.03
-      plate.style.setProperty('--px', dx.toFixed(1) + 'px')
-      plate.style.setProperty('--py', dy.toFixed(1) + 'px')
-    }
-  }
-
-  document.addEventListener('pointermove', ev => {
-    lastEv = ev
-    if (!rafId) rafId = requestAnimationFrame(onFrame)
-  }, { passive: true })
 }
 
 export function fireConfetti() {

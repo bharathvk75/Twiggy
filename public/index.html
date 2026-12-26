@@ -6,6 +6,13 @@
   <title>Twiggy Genie — Food delivery</title>
   <meta name="theme-color" content="#090a09">
   <link rel="icon" href="/mark.svg">
+  <link rel="preload" as="font" type="font/woff2" href="/fonts/jakarta-700.woff2" crossorigin>
+  <link rel="modulepreload" href="/ui.js">
+  <link rel="modulepreload" href="/dishes-meta.js">
+  <link rel="modulepreload" href="/motion.js">
+  <link rel="modulepreload" href="/discovery.js">
+  <link rel="modulepreload" href="/fx.js">
+  <link rel="modulepreload" href="/feast.js">
   <link rel="stylesheet" href="/app.css">
   <link rel="stylesheet" href="/studio.css">
   <link rel="stylesheet" href="/motion.css">
@@ -13,7 +20,7 @@
   <script type="module" src="/app.js"></script>
 </head>
 <body>
-  <div id="opening" aria-hidden="true">
+  <div hidden id="opening" aria-hidden="true">
     <div class="intro-art"><img src="/mark.svg" width="116" height="116" alt=""><div class="starburst"></div></div>
     <strong>Twiggy <em>Genie</em></strong>
     <span>✧ &nbsp; Made for the holidays &nbsp; ✧</span>
@@ -260,7 +267,7 @@
               </div>
               <div id="menu-book" class="menu-book">
                 <div class="book-page book-left">
-                  <img id="book-img" src="/art/mysore-masala-dosa.jpg" alt="" width="440" height="360">
+                  <img loading="lazy" id="book-img" src="/art/mysore-masala-dosa.jpg" alt="" width="440" height="360">
                   <div class="book-spine-shadow" aria-hidden="true"></div>
                   <span id="book-diet" class="book-stamp">VEG</span>
                   <span id="book-eta" class="book-eta mono">25 min</span>
@@ -507,7 +514,7 @@
   <dialog id="dish-modal" aria-labelledby="dish-modal-title">
     <div class="dish-modal-wrap">
       <div class="dish-modal-img-wrap">
-        <img id="dish-modal-img" src="/art/masala-dosa.jpg" alt="" width="440" height="240">
+        <img loading="lazy" id="dish-modal-img" src="/art/masala-dosa.jpg" alt="" width="440" height="240">
         <button type="button" id="dish-modal-close" class="modal-x" aria-label="Close">×</button>
       </div>
       <div class="dish-modal-body">
