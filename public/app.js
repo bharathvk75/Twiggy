@@ -1,5 +1,5 @@
 import { $, node, button, group, money, allergenName, mountFields, profileInput, receipt } from './ui.js'
-import { initSplash, fireConfetti, initInteractiveFx, popElement } from './fx.js'
+import { initSplash, fireConfetti, initInteractiveFx, popElement, animateNumber, syncSegThumb, flyToCart } from './fx.js'
 
 const app = {
   profile: null,
@@ -91,7 +91,17 @@ const cuisineArt = {
   Healthy: '/art/quinoa-salad.jpg',
   Desserts: '/art/gulab-jamun.jpg'
 }
+const photoCache = new Map()
 function dishPhoto(name, cuisine = '') {
+  const key = (name || '') + '|' + (cuisine || '')
+  const cached = photoCache.get(key)
+  if (cached) return cached
+  const url = resolveDishPhoto(name, cuisine)
+  if (photoCache.size > 500) photoCache.clear()
+  photoCache.set(key, url)
+  return url
+}
+function resolveDishPhoto(name, cuisine = '') {
   const n = (name || '').toLowerCase()
   if (n.includes('mysore masala dosa')) return '/art/mysore-masala-dosa.jpg'
   if (n.includes('masala dosa') || n.includes('dosa')) return '/art/masala-dosa.jpg'
@@ -147,6 +157,7 @@ function thumb(cuisine, label = '', dishName = '') {
   img.width = 480
   img.height = 300
   img.loading = 'lazy'
+  img.decoding = 'async'
   img.onerror = () => { img.src = '/art/' + (cuisine || 'biryani').toLowerCase().replaceAll(' ', '-') + '.svg' }
   return img
 }
@@ -233,7 +244,8 @@ bind('#theme-toggle', toggleTheme)
 bind('#theme-toggle-welcome', toggleTheme)
 bind('#theme-toggle-mobile', toggleTheme)
 
-// Mode segmented toggle (Delivery / Dine In / Takeaway)
+// Mode segmented toggle (Delivery / Dine In / Takeaway) with animated sliding thumb
+const segWrap = document.querySelector('.mode-seg')
 for (const btn of document.querySelectorAll('.mode-seg button')) {
   btn.addEventListener('click', () => {
     app.mode = btn.dataset.mode
@@ -242,8 +254,10 @@ for (const btn of document.querySelectorAll('.mode-seg button')) {
       other.classList.toggle('is-active', on)
       other.setAttribute('aria-selected', String(on))
     }
+    syncSegThumb(segWrap)
   })
 }
+addEventListener('resize', () => syncSegThumb(segWrap), { passive: true })
 
 // Auth
 function switchAuth(signup) {
@@ -322,7 +336,12 @@ async function enter(profile) {
   $('#location').textContent = 'Genie · ' + profile.city
   $('#dash-cat-accent').textContent = '8 Cuisines'
   $('#dash-dish-accent').textContent = dietNames[profile.diet] + ' · ≤ ' + money(profile.budget)
+  const liveCity = $('#live-city')
+  const liveMeta = $('#live-meta')
+  if (liveCity) liveCity.textContent = profile.city
+  if (liveMeta) liveMeta.textContent = dietNames[profile.diet] + ' · ≤ ' + money(profile.budget) + ' · Zero delivery fee'
   renderAddressBox(profile)
+  requestAnimationFrame(() => syncSegThumb(segWrap))
 
   renderCuisineStrip('dash-categories', value => {
     $('#search').elements.cuisine.value = value
@@ -429,6 +448,7 @@ for (const tab of document.querySelectorAll('[data-page]')) {
 bind('#dash-more-cats', () => navigate('explore'))
 bind('#dash-more-dishes', () => navigate('explore'))
 bind('#dash-more-orders', () => navigate('orders'))
+bind('#dash-ask-genie', () => navigate('chat'))
 mobile.onchange = () => {
   if (!mobile.matches && $('#desk').classList.contains('show-cart')) showPage('dashboard')
 }
@@ -442,9 +462,12 @@ submit('#quick-search', () => {
 // Dashboard Data Loader (Live MCP Catalog + Orders!)
 async function loadDashboard() {
   if (!app.profile) return
+  const popHost = $('#dash-popular')
+  if (!popHost.childElementCount) {
+    popHost.replaceChildren(...Array.from({ length: 4 }, () => group('skeleton-card')))
+  }
   try {
     const { restaurants } = await tool('search_restaurants', {})
-    const popHost = $('#dash-popular')
     popHost.replaceChildren()
     const picked = []
     const seenCuisines = new Set()
@@ -468,27 +491,36 @@ async function loadDashboard() {
     if (!picked.length) {
       popHost.append(node('p', 'No safe dishes found for your current profile.', 'small'))
     } else {
+      const frag = document.createDocumentFragment()
       for (const { dish, restaurant } of picked) {
+        const photoUrl = dishPhoto(dish.name, restaurant.cuisine)
         const img = document.createElement('img')
-        img.src = dishPhoto(dish.name, restaurant.cuisine)
+        img.src = photoUrl
         img.alt = dish.name
         img.className = 'pop-img'
-        img.width = img.height = 76
-        img.loading = 'lazy'
-        const addBtn = button('+', () => edit({ dish_id: dish.id }), 'pop-add')
+        img.width = img.height = 80
+        img.decoding = 'async'
+        const addBtn = button('+', () => {
+          flyToCart(img, photoUrl)
+          edit({ dish_id: dish.id })
+        }, 'pop-add')
         addBtn.setAttribute('aria-label', 'Add ' + dish.name)
+        const vegDot = node('span', null, 'diet-dot ' + dish.veg_type)
+        vegDot.setAttribute('aria-label', dish.veg_type)
         const card = group('pop-card',
+          node('span', null, 'pop-glow'),
           img,
-          node('h3', dish.name),
+          group('pop-title-row', vegDot, node('h3', dish.name)),
           node('span', restaurant.name, 'pop-sub'),
           node('strong', money(dish.price), 'pop-price'),
           group('pop-foot',
             node('span', '★ ' + (dish.rating || restaurant.rating) + ' · ' + dish.eta_minutes + 'm', 'pop-rate'),
             addBtn))
-        popHost.append(card)
+        frag.append(card)
       }
+      popHost.append(frag)
     }
-  } catch {}
+  } catch { popHost.replaceChildren() }
 
   try {
     const { orders: list } = await api('/orders')
@@ -542,9 +574,15 @@ function renderCart(cart) {
   if (tabLbl) tabLbl.textContent = count ? 'Cart (' + count + ')' : 'Cart'
   popElement($('#count'))
   $('#preview').disabled = !count || cart.issues.length > 0
-  $('#sub-total').textContent = money(cart.total)
+  animateNumber($('#sub-total'), cart.total, money)
   $('#del-fee').textContent = '₹0'
-  $('#grand-total').textContent = money(cart.total)
+  animateNumber($('#grand-total'), cart.total, money)
+  const meter = $('#budget-meter-fill')
+  if (meter && app.profile) {
+    const pct = Math.min(100, Math.round((cart.total / Math.max(1, app.profile.budget)) * 100))
+    meter.style.width = pct + '%'
+    meter.dataset.zone = pct >= 95 ? 'high' : pct >= 70 ? 'mid' : 'safe'
+  }
   if (app.profile) renderAddressBox(app.profile)
 
   const content = $('#cart')
@@ -1139,7 +1177,11 @@ async function menu(restaurant_id, filters) {
   const matching = dishes.filter(dish => visible(dish, restaurant, filters))
   if (!matching.length) results.append(node('p', 'No dishes match your current filters.'))
   for (const dish of matching) {
-    const add = button('+ Add', () => edit({ dish_id: dish.id }), 'card-cta lime')
+    const photoUrl = dishPhoto(dish.name, restaurant.cuisine)
+    const add = button('+ Add', () => {
+      flyToCart(add, photoUrl)
+      edit({ dish_id: dish.id })
+    }, 'card-cta lime')
     const cover = group('cover-wrap', thumb(restaurant.cuisine, dish.name, dish.name),
       node('span', dish.veg_type.toUpperCase() + (dish.jain_friendly ? ' · JAIN' : ''), 'cover-pill left diet-' + dish.veg_type),
       node('span', dish.eta_minutes + ' min', 'cover-pill right'))
@@ -1223,11 +1265,19 @@ async function orders() {
 
   const active = response.orders.filter(o => !['CANCELLED', 'DELIVERED'].includes(o.status)).length
   const blocked = auditEvents.filter(e => e.event === 'TOOL_BLOCKED').length
+  const k1 = node('strong', '0')
+  const k2 = node('strong', '0')
+  const k3 = node('strong', '0')
+  const k4 = node('strong', '0')
   $('#orders-kpis').replaceChildren(
-    group('kpi-card', node('span', 'Total Orders'), node('strong', String(response.orders.length))),
-    group('kpi-card', node('span', 'Active Now'), node('strong', String(active))),
-    group('kpi-card', node('span', 'Budget Cap'), node('strong', money(app.profile.budget))),
-    group('kpi-card', node('span', 'Safety Blocks'), node('strong', String(blocked))))
+    group('kpi-card', node('span', 'Total Orders'), k1),
+    group('kpi-card', node('span', 'Active Now'), k2),
+    group('kpi-card', node('span', 'Budget Cap'), k3),
+    group('kpi-card', node('span', 'Safety Blocks'), k4))
+  animateNumber(k1, response.orders.length)
+  animateNumber(k2, active)
+  animateNumber(k3, app.profile.budget, money)
+  animateNumber(k4, blocked)
 
   if (!response.orders.length) history.append(node('p', 'No orders yet. Your confirmed meals will appear here.'))
   for (const order of response.orders) history.append(orderCard(order))

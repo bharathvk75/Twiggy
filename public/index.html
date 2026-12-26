@@ -183,8 +183,18 @@
           <span class="festive-pill" title="Merry Christmas &amp; Happy New Year 2026→2027">✦ 2026 → 27</span>
         </header>
 
-        <!-- VIEW 1: Dashboard (Screenshot-Faithful Layout!) -->
+        <!-- VIEW 1: Dashboard (Flagship Layout!) -->
         <section id="dashboard" aria-label="Dashboard">
+          <div class="live-strip">
+            <div class="live-strip-left">
+              <span class="pulse-dot" aria-hidden="true"></span>
+              <strong id="live-city">Bengaluru</strong>
+              <span class="live-sep" aria-hidden="true">·</span>
+              <span id="live-meta">120 kitchens · Zero delivery fee</span>
+            </div>
+            <button type="button" class="live-cta" id="dash-ask-genie">Ask Genie <span>→</span></button>
+          </div>
+
           <!-- Categories Circular Bubbles -->
           <div class="dash-block">
             <div class="block-head">
@@ -382,7 +392,8 @@
             <span class="cart-meta-id mono" id="count">0 items</span>
           </div>
 
-          <div class="mode-seg" role="tablist" aria-label="Fulfillment mode">
+          <div class="mode-seg" role="tablist" aria-label="Fulfillment mode" title="Display preference · server cart pricing unchanged">
+            <span class="seg-thumb" aria-hidden="true"></span>
             <button type="button" role="tab" aria-selected="true" data-mode="Delivery" class="is-active">Delivery</button>
             <button type="button" role="tab" aria-selected="false" data-mode="Dine In">Dine In</button>
             <button type="button" role="tab" aria-selected="false" data-mode="Takeaway">Takeaway</button>
@@ -411,10 +422,13 @@
           <!-- Semicircular Ticket Cutout Notches + Dashed Tear Line -->
           <div class="ticket-tear" aria-hidden="true"><span></span></div>
 
-          <!-- Promo / Guardrail Pill Bar -->
+          <!-- Promo / Guardrail Pill Bar + Live Budget Meter -->
           <div class="promo-code-bar">
             <span>Safety Cap</span>
             <span class="promo-code-chip" id="budget-chip">₹1,000 MAX</span>
+          </div>
+          <div class="budget-meter" aria-hidden="true">
+            <div id="budget-meter-fill" class="budget-meter-fill"></div>
           </div>
 
           <!-- Totals Breakdown -->

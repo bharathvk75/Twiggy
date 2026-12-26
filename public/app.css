@@ -2,22 +2,23 @@
 *, *::before, *::after { box-sizing: border-box; }
 
 :root {
-  --outer-bg: #0E0E10;
-  --shell-bg: #1B1B1D;
-  --rail-bg: #232326;
-  --rail-curve: #46464A;
-  --canvas-bg: #1A1A1C;
-  --card-bg: #28282C;
-  --card-hover: #303036;
-  --ticket-bg: #464649;
-  --ticket-inner: #57575B;
-  --ticket-cta: #1B1B1D;
-  --ink: #F5F5F7;
-  --muted: #A1A1AA;
-  --dim: #7C7C85;
-  --primary: #E84B3C;
-  --primary-bright: #FF624A;
-  --primary-soft: rgba(232, 75, 60, 0.16);
+  --outer-bg: #09090B;
+  --shell-bg: #151518;
+  --rail-bg: #1B1B1F;
+  --rail-curve: #46464C;
+  --canvas-bg: #131316;
+  --card-bg: #202025;
+  --card-hover: #282830;
+  --ticket-bg: linear-gradient(165deg, #3D3D43 0%, #2B2B30 58%, #25252A 100%);
+  --ticket-inner: rgba(255, 255, 255, 0.08);
+  --ticket-cta: linear-gradient(135deg, #FF6B4A 0%, #E84B3C 55%, #C82E29 100%);
+  --ink: #F8F8FA;
+  --muted: #A1A1AC;
+  --dim: #7C7C88;
+  --primary: #F04E37;
+  --primary-bright: #FF7152;
+  --primary-soft: rgba(240, 78, 55, 0.16);
+  --specular: inset 0 1px 0 rgba(255, 255, 255, 0.09);
   --gold: #FBBF24;
   --green: #38B249;
   --green-soft: rgba(56, 178, 73, 0.18);
@@ -51,9 +52,10 @@
   --canvas-bg: #F6F7F9;
   --card-bg: #FFFFFF;
   --card-hover: #FFF9F7;
-  --ticket-bg: #FFFFFF;
-  --ticket-inner: #F3F5F8;
-  --ticket-cta: #E84B3C;
+  --ticket-bg: linear-gradient(165deg, #FFFFFF 0%, #F9FAFC 100%);
+  --ticket-inner: #F1F4F8;
+  --ticket-cta: linear-gradient(135deg, #FF6B4A 0%, #E84B3C 55%, #C82E29 100%);
+  --specular: inset 0 1px 0 rgba(255, 255, 255, 0.95);
   --ink: #18181B;
   --muted: #5F6673;
   --dim: #8A92A0;
@@ -355,6 +357,28 @@ input[type=checkbox] { width: 16px; height: 16px; min-height: 0; accent-color: v
 @keyframes pageLift { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes cardLift { from { opacity: 0; transform: translateY(14px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
 
+/* ---- LIVE STATUS STRIP (Flagship Editorial Energy) ---- */
+.live-strip {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 9px 10px 9px 14px; margin-bottom: 18px; border-radius: 9999px;
+  background: linear-gradient(90deg, rgba(240, 78, 55, 0.12) 0%, var(--card-bg) 55%, rgba(56, 178, 73, 0.08) 100%);
+  border: 1px solid var(--line-strong); box-shadow: var(--specular), 0 8px 24px -14px rgba(0, 0, 0, 0.6);
+  animation: cardLift 380ms var(--ease) both;
+}
+.live-strip-left { display: flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--muted); min-width: 0; white-space: nowrap; overflow: hidden; }
+.live-strip-left #live-meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.live-strip-left strong { color: var(--ink); font-weight: 700; flex-shrink: 0; }
+.pulse-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); flex-shrink: 0; box-shadow: 0 0 0 0 rgba(56, 178, 73, 0.7); animation: pulseRing 1.8s ease-out infinite; }
+.live-sep { opacity: 0.45; }
+.live-cta {
+  display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0;
+  padding: 6px 14px; border-radius: 9999px; font-size: 12px; font-weight: 700;
+  background: var(--ticket-cta); color: #fff;
+  box-shadow: 0 6px 16px -4px rgba(240, 78, 55, 0.55);
+}
+.live-cta span { transition: transform 200ms var(--spring); }
+.live-cta:hover span { transform: translateX(3px); }
+
 /* ---- DASHBOARD BLOCKS (Screenshot Exact Match!) ---- */
 .dash-block { margin-bottom: 22px; }
 .block-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
@@ -389,48 +413,79 @@ input[type=checkbox] { width: 16px; height: 16px; min-height: 0; accent-color: v
 .cat-bubble.is-active .cat-ring { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft), 0 12px 22px -8px rgba(232, 75, 60, 0.45); }
 .cat-bubble span:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 84px; }
 
-/* Pop-Out Floating Popular Dish Cards (Signature Screenshot Element!) */
+/* Pop-Out Floating Popular Dish Cards (Flagship Pedestal + 3D Tilt!) */
 .pop-dishes {
   display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px; padding-top: 38px;
+  gap: 16px; padding-top: 44px; perspective: 1000px;
 }
+.skeleton-card {
+  height: 176px; border-radius: 24px;
+  background: linear-gradient(90deg, var(--card-bg) 25%, var(--card-hover) 50%, var(--card-bg) 75%);
+  background-size: 200% 100%; border: 1px solid var(--line);
+  animation: shimmer 1.2s ease-in-out infinite;
+}
+@keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
 .pop-card {
-  position: relative; border-radius: 22px; background: var(--card-bg);
-  border: 1px solid var(--line); padding: 48px 14px 14px;
-  text-align: center; box-shadow: var(--shadow-card);
+  position: relative; border-radius: 24px; background: var(--card-bg);
+  border: 1px solid var(--line); padding: 50px 10px 14px;
+  text-align: center; box-shadow: var(--shadow-card), var(--specular);
   display: flex; flex-direction: column; align-items: center; gap: 4px;
-  transition: transform 260ms var(--spring), border-color 200ms var(--ease), background 200ms var(--ease);
-  animation: cardLift 380ms var(--ease) both;
+  transform-style: preserve-3d;
+  transition: transform 240ms var(--spring), border-color 180ms var(--ease), background 180ms var(--ease), box-shadow 240ms var(--ease);
+  animation: cardLift 280ms var(--ease) both;
 }
-.pop-card:nth-child(2) { animation-delay: 60ms; }
-.pop-card:nth-child(3) { animation-delay: 120ms; }
-.pop-card:nth-child(4) { animation-delay: 180ms; }
+.pop-card:nth-child(2) { animation-delay: 35ms; }
+.pop-card:nth-child(3) { animation-delay: 70ms; }
+.pop-card:nth-child(4) { animation-delay: 105ms; }
 .pop-card::before {
   content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
-  background: radial-gradient(220px circle at var(--mx, 50%) var(--my, 30%), rgba(232, 75, 60, 0.14), transparent 70%);
-  opacity: 0; transition: opacity 220ms var(--ease);
+  background: radial-gradient(240px circle at var(--mx, 50%) var(--my, 28%), rgba(255, 113, 82, 0.2), transparent 68%);
+  opacity: 0; transition: opacity 240ms var(--ease);
 }
-.pop-card:hover { transform: translateY(-6px); border-color: rgba(232, 75, 60, 0.45); background: var(--card-hover); }
+.pop-card:hover {
+  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-8px);
+  border-color: rgba(255, 113, 82, 0.55); background: var(--card-hover);
+  box-shadow: 0 26px 48px -18px rgba(240, 78, 55, 0.34), var(--specular);
+}
 .pop-card:hover::before { opacity: 1; }
-.pop-img {
-  position: absolute; top: -38px; left: 50%; transform: translateX(-50%);
-  width: 76px; height: 76px; border-radius: 50%; object-fit: cover;
-  border: 3px solid var(--shell-bg);
-  box-shadow: 0 14px 26px rgba(0, 0, 0, 0.52);
-  transition: transform 320ms var(--spring);
+.pop-glow {
+  position: absolute; top: -18px; left: 50%; transform: translateX(-50%);
+  width: 72px; height: 40px; border-radius: 50%; filter: blur(18px);
+  background: rgba(240, 78, 55, 0.42); opacity: 0.55; pointer-events: none;
+  transition: opacity 260ms var(--ease), transform 260ms var(--ease);
 }
-.pop-card:hover .pop-img { transform: translateX(-50%) translateY(-6px) rotate(-4deg) scale(1.07); }
-.pop-card h3 { font-size: 14px; font-weight: 700; width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pop-card:hover .pop-glow { opacity: 0.9; transform: translateX(-50%) scale(1.25); }
+.pop-img {
+  position: absolute; top: -42px; left: 50%; transform: translateX(-50%);
+  width: 82px; height: 82px; border-radius: 50%; object-fit: cover;
+  border: 3px solid var(--shell-bg);
+  filter: saturate(1.12) contrast(1.04);
+  box-shadow: 0 18px 32px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.14);
+  transition: transform 340ms var(--spring);
+}
+.pop-card:hover .pop-img { transform: translateX(-50%) translateY(-8px) rotate(-5deg) scale(1.09); }
+.pop-title-row { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-width: 0; }
+.diet-dot {
+  width: 11px; height: 11px; border-radius: 3px; border: 1.5px solid var(--green); flex-shrink: 0;
+  display: inline-grid; place-items: center;
+}
+.diet-dot::after { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--green); }
+.diet-dot.egg { border-color: var(--amber); }
+.diet-dot.egg::after { background: var(--amber); }
+.diet-dot.nonveg { border-color: var(--rose); }
+.diet-dot.nonveg::after { background: var(--rose); }
+.pop-card h3 { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pop-sub { font-size: 11px; color: var(--dim); }
-.pop-price { font: 700 15px/1.2 var(--font-mono); color: var(--ink); margin: 2px 0 6px; }
-.pop-foot { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: auto; padding-top: 8px; border-top: 1px solid var(--line); }
+.pop-price { font: 800 16px/1.2 var(--font-mono); color: var(--ink); margin: 3px 0 6px; letter-spacing: -0.02em; }
+.pop-foot { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: auto; padding-top: 9px; border-top: 1px solid var(--line); }
 .pop-rate { font-size: 11.5px; font-weight: 700; color: var(--gold); white-space: nowrap; }
 .pop-add {
-  width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center;
-  background: var(--primary); color: #fff; font-size: 16px; font-weight: 700; line-height: 1;
-  box-shadow: 0 6px 14px -4px rgba(232, 75, 60, 0.65);
+  width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--ticket-cta); color: #fff; font-size: 17px; font-weight: 700; line-height: 1;
+  box-shadow: 0 8px 18px -4px rgba(240, 78, 55, 0.7);
+  transform: translate3d(var(--tx, 0px), var(--ty, 0px), 0);
 }
-.pop-add:hover { transform: scale(1.12); background: var(--primary-bright); }
+.pop-add:hover { transform: translate3d(var(--tx, 0px), var(--ty, 0px), 0) scale(1.15); }
 
 /* Order Reports Pill-Header Table (JetAdmin + Screenshot Style!) */
 .report-table-wrap { display: grid; gap: 8px; }
@@ -588,13 +643,19 @@ input[type=checkbox] { width: 16px; height: 16px; min-height: 0; accent-color: v
 #results { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; margin-top: 14px; }
 #results > .between, #results > p { grid-column: 1 / -1; }
 .media-card {
-  position: relative; border-radius: 22px; background: var(--card-bg);
+  position: relative; border-radius: 24px; background: var(--card-bg);
   border: 1px solid var(--line); overflow: hidden; display: flex; flex-direction: column;
-  box-shadow: var(--shadow-card); transition: transform 240ms var(--spring), border-color 180ms var(--ease);
-  animation: cardLift 320ms var(--ease) both;
+  box-shadow: var(--shadow-card), var(--specular);
+  content-visibility: auto; contain-intrinsic-size: 270px;
+  transition: transform 260ms var(--spring), border-color 180ms var(--ease), box-shadow 260ms var(--ease);
+  animation: cardLift 340ms var(--ease) both;
 }
 .media-card.is-clickable { cursor: pointer; }
-.media-card:hover { transform: translateY(-5px); border-color: rgba(232, 75, 60, 0.45); }
+.media-card:hover {
+  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-6px);
+  border-color: rgba(255, 113, 82, 0.5);
+  box-shadow: 0 24px 44px -18px rgba(240, 78, 55, 0.3), var(--specular);
+}
 .cover-wrap { position: relative; overflow: hidden; }
 .cover-art { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; display: block; transition: transform 320ms var(--ease); }
 .media-card:hover .cover-art { transform: scale(1.06); }
@@ -671,10 +732,11 @@ input[type=checkbox] { width: 16px; height: 16px; min-height: 0; accent-color: v
   position: relative; width: 100%; height: 100%;
   display: flex; flex-direction: column;
   background: var(--ticket-bg);
+  border: 1px solid var(--line-strong);
   border-radius: 28px;
   padding: 18px;
   color: var(--ink);
-  box-shadow: var(--shadow-card);
+  box-shadow: 0 24px 54px -20px rgba(0, 0, 0, 0.72), var(--specular);
   overflow-y: auto; scrollbar-width: none;
 }
 :root[data-theme="light"] .ticket-shell { border: 1px solid var(--line); }
@@ -701,24 +763,45 @@ input[type=checkbox] { width: 16px; height: 16px; min-height: 0; accent-color: v
 .is-pop { animation: badgeBounce 380ms var(--spring); }
 @keyframes badgeBounce { 0% { transform: scale(1); } 45% { transform: scale(1.2); } 100% { transform: scale(1); } }
 
-/* Segmented Pill Toggle (Delivery | Dine In | Takeaway) */
+/* Segmented Pill Toggle with Animated Sliding Thumb (Delivery | Dine In | Takeaway) */
 .mode-seg {
-  display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;
+  position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px;
   padding: 3px; border-radius: 9999px;
-  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(0, 0, 0, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   margin-bottom: 14px;
 }
 :root[data-theme="light"] .mode-seg { border-color: var(--line-strong); background: var(--ticket-inner); }
+.seg-thumb {
+  position: absolute; top: 3px; bottom: 3px; left: 0; border-radius: 9999px;
+  background: var(--ticket-cta);
+  box-shadow: 0 6px 16px -4px rgba(240, 78, 55, 0.65);
+  transition: transform 280ms var(--spring), width 280ms var(--spring);
+  pointer-events: none; z-index: 0;
+}
 .mode-seg button {
-  padding: 7px 6px; border-radius: 9999px; font-size: 12px; font-weight: 600;
-  color: rgba(255, 255, 255, 0.78);
+  position: relative; z-index: 1; padding: 7px 6px; border-radius: 9999px;
+  font-size: 12px; font-weight: 600; color: rgba(255, 255, 255, 0.78);
 }
 :root[data-theme="light"] .mode-seg button { color: var(--muted); }
 .mode-seg button.is-active,
 :root[data-theme="light"] .mode-seg button.is-active {
-  background: var(--primary); color: #fff;
-  box-shadow: 0 6px 14px -4px rgba(232, 75, 60, 0.65);
+  background: transparent; color: #fff; box-shadow: none;
 }
+
+/* Live Budget Progress Meter */
+.budget-meter {
+  height: 5px; width: 100%; border-radius: 9999px; overflow: hidden;
+  background: rgba(255, 255, 255, 0.1); margin: -8px 0 14px;
+}
+:root[data-theme="light"] .budget-meter { background: rgba(15, 23, 42, 0.08); }
+.budget-meter-fill {
+  height: 100%; width: 0%; border-radius: 9999px;
+  background: linear-gradient(90deg, var(--green), #6EE7B7);
+  transition: width 420ms var(--spring), background 240ms var(--ease);
+}
+.budget-meter-fill[data-zone="mid"] { background: linear-gradient(90deg, var(--amber), var(--gold)); }
+.budget-meter-fill[data-zone="high"] { background: linear-gradient(90deg, var(--primary), var(--rose)); }
 
 /* Cart Items */
 #cart { flex: 1; display: flex; flex-direction: column; gap: 10px; min-height: 80px; }
@@ -751,6 +834,8 @@ input[type=checkbox] { width: 16px; height: 16px; min-height: 0; accent-color: v
 #rescue { margin-top: 8px; }
 #rescue-toggle { width: 100%; padding: 8px 14px; border-radius: 9999px; font-size: 12px; font-weight: 700; background: var(--amber); color: #fff; }
 #rescue-body { margin-top: 8px; padding: 12px; border-radius: 16px; background: var(--shell-bg); display: grid; gap: 8px; }
+#rescue-form { display: grid; gap: 8px; }
+#find-swaps { width: 100%; }
 .proposal { padding: 10px 12px; border-radius: 14px; background: var(--card-bg); border: 1px solid var(--line); display: grid; gap: 4px; font-size: 12px; }
 .apply-swap { margin-top: 4px; }
 #rescue-status:not(:empty) { margin-top: 6px; font-size: 12px; font-weight: 600; color: #86EFAC; }
@@ -793,12 +878,29 @@ input[type=checkbox] { width: 16px; height: 16px; min-height: 0; accent-color: v
 .grand-total strong { font-size: 18px; color: var(--ink); }
 
 .confirm-pill {
-  width: 100%; min-height: 46px; border-radius: 9999px;
+  position: relative; width: 100%; min-height: 48px; border-radius: 9999px;
   background: var(--ticket-cta); color: #fff;
-  font: 700 14.5px var(--font-display);
-  box-shadow: 0 12px 24px -8px rgba(0, 0, 0, 0.48);
+  font: 700 14.5px var(--font-display); letter-spacing: 0.01em;
+  box-shadow: 0 14px 28px -8px rgba(240, 78, 55, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.26);
 }
-.confirm-pill:hover:not(:disabled) { background: var(--primary); transform: translateY(-2px); box-shadow: 0 14px 28px -8px rgba(232, 75, 60, 0.55); }
+.confirm-pill::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.22) 50%, transparent 70%);
+  transform: translateX(-120%); transition: transform 650ms var(--ease);
+}
+.confirm-pill:hover:not(:disabled)::after { transform: translateX(120%); }
+.confirm-pill:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 18px 34px -8px rgba(240, 78, 55, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.3); }
+.confirm-pill:disabled { background: #1B1B1E; box-shadow: none; color: rgba(255, 255, 255, 0.45); }
+:root[data-theme="light"] .confirm-pill:disabled { background: #E5E7EB; color: #9CA3AF; }
+
+/* Flying Parabolic Dish Thumbnail */
+.fly-dish {
+  position: fixed; z-index: 150; width: 52px; height: 52px; border-radius: 50%;
+  overflow: hidden; pointer-events: none; border: 2px solid #fff;
+  box-shadow: 0 16px 32px rgba(240, 78, 55, 0.55);
+  will-change: transform, opacity;
+}
+.fly-dish img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .ticket-note { font-size: 11px; text-align: center; color: rgba(255, 255, 255, 0.65); margin-top: 8px; }
 :root[data-theme="light"] .ticket-note { color: var(--muted); }
 
@@ -887,8 +989,9 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.72); backdrop-filter: blur(8px); 
   .audit-row { grid-template-columns: 1fr; gap: 2px; }
 }
 
-@media (max-width: 420px) {
+@media (max-width: 480px) {
   .pop-card { padding: 44px 10px 12px; }
+  .live-sep, #live-meta { display: none; }
   .showcase-mini img { width: 48px; height: 48px; }
   .welcome-actions #sandbox { display: none; }
 }
