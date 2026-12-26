@@ -62,6 +62,8 @@ with sync_playwright() as p:
             ready()
             if width <= 820:
                 page.locator("#cart-tab").click()
+            elif not page.evaluate("document.querySelector('.desk-body').classList.contains('drawer-open')"):
+                page.locator("#cart-drawer-btn").click()
             expect(page.locator("#cart")).to_contain_text("343")
             ready()
             page.locator("#rescue-toggle").click()

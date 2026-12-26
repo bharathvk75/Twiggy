@@ -113,6 +113,10 @@
         </nav>
 
         <div class="mast-right">
+          <button type="button" id="cart-drawer-btn" class="btn-gold-sm mast-table-btn" aria-controls="basket" aria-expanded="false">
+            <span aria-hidden="true">◉</span>
+            <span id="mast-table-label">Table · 0</span>
+          </button>
           <button type="button" id="theme-toggle" class="mast-ico" aria-pressed="false" aria-label="Switch theme" title="Cream / Midnight Oxblood">
             <span id="theme-icon" aria-hidden="true">☾</span>
           </button>
@@ -146,6 +150,9 @@
                 </div>
               </div>
               <div class="hero-right">
+                <div class="seal-stamp" aria-hidden="true">
+                  <span>SAFE<br>CHECK<br>2026</span>
+                </div>
                 <div id="hero-plate" class="hero-plate-stage">
                   <div class="plate-ring" aria-hidden="true"></div>
                   <img id="hero-dish-img" src="/art/mysore-masala-dosa.jpg" alt="Featured dish" width="290" height="290">
@@ -264,6 +271,10 @@
                 <button type="button" class="btn-gold-sm" id="dash-more-orders">All Reports →</button>
               </div>
               <div id="dash-orders" class="desk-orders-list" aria-live="polite"></div>
+              <div class="ed-footer">
+                <span>Twiggy Genie · The Kitchen Book · Holiday Edition 2026 → 27</span>
+                <span class="mono">MCP Verified · 120 Kitchens · 3,000 Dishes</span>
+              </div>
             </div>
           </section>
 
@@ -397,12 +408,16 @@
           </section>
         </div>
 
-        <!-- Persistent Luxury Receipt Ticket Rail -->
+        <!-- Slide-Over Luxury Receipt Ticket Drawer -->
+        <div id="basket-backdrop" class="basket-backdrop" hidden></div>
         <aside id="basket" aria-label="Your table receipt">
           <div class="ticket-shell">
             <div class="ticket-head">
               <span class="eyebrow-gold">YOUR RECEIPT</span>
-              <span class="mono ticket-count" id="count">0 items</span>
+              <div class="ticket-head-right">
+                <span class="mono ticket-count" id="count">0 items</span>
+                <button type="button" id="basket-close" class="ticket-x" aria-label="Close receipt">×</button>
+              </div>
             </div>
 
             <div class="address-box">

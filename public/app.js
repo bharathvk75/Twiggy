@@ -261,7 +261,7 @@ function renderAccordion() {
     img.decoding = 'async'
     const cta = node('span', 'Explore →', 'acc-cta')
     const meta = group('acc-meta', node('strong', c.name), node('span', c.tagline), cta)
-    btn.append(img, meta)
+    btn.append(img, node('span', c.name, 'acc-spine'), meta)
     const open = () => {
       for (const other of host.children) other.classList.toggle('is-open', other === btn)
     }
@@ -464,15 +464,29 @@ submit('#settings', form => perform('Updating your profile…', async () => {
   await enter(profile)
 }))
 
+// Receipt Ticket Slide-Over Drawer
+function setDrawer(open) {
+  const body = $('.desk-body')
+  const backdrop = $('#basket-backdrop')
+  const btn = $('#cart-drawer-btn')
+  if (body) body.classList.toggle('drawer-open', open)
+  if (backdrop) backdrop.hidden = !open
+  if (btn) btn.setAttribute('aria-expanded', String(open))
+}
+bind('#cart-drawer-btn', () => setDrawer(!$('.desk-body').classList.contains('drawer-open')))
+bind('#basket-close', () => setDrawer(false))
+bind('#basket-backdrop', () => setDrawer(false))
+document.addEventListener('keydown', e => { if (e.key === 'Escape') setDrawer(false) })
+
 // Navigation
 function showPage(page) {
-  if (page === 'basket' && !mobile.matches) page = app.currentPage || 'dashboard'
+  if (page === 'basket') { setDrawer(true); return }
+  setDrawer(false)
   app.currentPage = page
   for (const tab of document.querySelectorAll('nav [data-page]')) {
     if (tab.dataset.page === page) tab.setAttribute('aria-current', 'page')
     else tab.removeAttribute('aria-current')
   }
-  $('.desk-body').classList.toggle('show-cart', page === 'basket')
   for (const name of ['dashboard', 'explore', 'chat', 'orders']) {
     const el = $('#' + name)
     const active = page === name
@@ -533,7 +547,8 @@ async function loadDashboard() {
     }
     if (collected.length) {
       app.bookDishes = collected
-      app.bookIdx = 0
+      const altIdx = collected.findIndex(e => e.dish.name !== collected[0].dish.name && e.restaurant.cuisine !== collected[0].restaurant.cuisine)
+      app.bookIdx = altIdx > 0 ? altIdx : Math.min(1, collected.length - 1)
       renderHeroDish(collected[0])
       renderBookSpread(false)
 
@@ -598,6 +613,9 @@ function renderCart(cart) {
   $('#count').textContent = count + (count === 1 ? ' item' : ' items')
   const tabLbl = $('#cart-tab-label')
   if (tabLbl) tabLbl.textContent = count ? 'Table (' + count + ')' : 'Table'
+  const mastLbl = $('#mast-table-label')
+  if (mastLbl) mastLbl.textContent = 'Table · ' + count
+  popElement($('#cart-drawer-btn'))
   popElement($('#count'))
   $('#preview').disabled = !count || cart.issues.length > 0
   animateNumber($('#sub-total'), cart.total, money)
@@ -669,21 +687,21 @@ function edit(change) {
     try {
       const next = await tool('add_to_cart', { ...change, expected_version: app.cart.version })
       renderCart(next.cart)
-      if (mobile.matches) showPage('basket')
+      if (!mobile.matches && app.currentPage !== 'dashboard') setDrawer(true)
     } catch (err) {
       if (app.profile) await loadCart()
       throw err
     }
   })
 }
-bind('#preview', () => send('preview my cart'))
+bind('#preview', () => { setDrawer(false); send('preview my cart') })
 
 // Cart Rescue
 function toggleRescue(open) {
   $('#rescue-body').hidden = !open
   $('#rescue-toggle').setAttribute('aria-expanded', String(open))
 }
-function openRescue() { toggleRescue(true); $('#rescue').hidden = false; $('#rescue-budget').focus() }
+function openRescue() { setDrawer(true); toggleRescue(true); $('#rescue').hidden = false; $('#rescue-budget').focus() }
 function resetRescue() {
   toggleRescue(false)
   $('#rescue').hidden = true
@@ -889,7 +907,6 @@ for (const btn of document.querySelectorAll('[data-agent]')) {
 }
 bind('#agent-rescue', () => {
   if (!app.profile || app.busy) return
-  if (mobile.matches) showPage('basket')
   openRescue()
 })
 bind('#clear-chat', () => perform('Clearing chat…', async () => {
