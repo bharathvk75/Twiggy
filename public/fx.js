@@ -138,3 +138,85 @@ export function fireConfetti() {
   }
   requestAnimationFrame(tick)
 }
+
+export function popElement(el) {
+  if (!el || reducedMotion()) return
+  el.classList.remove('is-pop')
+  void el.offsetWidth
+  el.classList.add('is-pop')
+}
+
+export function initInteractiveFx() {
+  if (reducedMotion()) return
+
+  const spawnRipple = (btn, clientX, clientY) => {
+    const rect = btn.getBoundingClientRect()
+    if (!rect.width || !rect.height) return
+    const ripple = document.createElement('span')
+    ripple.className = 'fx-ripple'
+    const size = Math.max(rect.width, rect.height) * 1.4
+    ripple.style.width = ripple.style.height = size + 'px'
+    const x = clientX ? clientX - rect.left : rect.width / 2
+    const y = clientY ? clientY - rect.top : rect.height / 2
+    ripple.style.left = x + 'px'
+    ripple.style.top = y + 'px'
+    btn.append(ripple)
+    setTimeout(() => ripple.remove(), 520)
+  }
+
+  const spawnSparks = (x, y) => {
+    const colors = ['#C8FF6B', '#D0BCFE', '#5BC49F', '#FF8E72']
+    for (let i = 0; i < 6; i++) {
+      const spark = document.createElement('span')
+      spark.className = 'fx-spark'
+      const angle = (Math.PI * 2 * i) / 6 + (Math.random() - 0.5) * 0.5
+      const dist = 18 + Math.random() * 18
+      spark.style.left = x + 'px'
+      spark.style.top = y + 'px'
+      spark.style.background = colors[i % colors.length]
+      spark.style.setProperty('--dx', Math.round(Math.cos(angle) * dist) + 'px')
+      spark.style.setProperty('--dy', Math.round(Math.sin(angle) * dist) + 'px')
+      document.body.append(spark)
+      setTimeout(() => spark.remove(), 520)
+    }
+  }
+
+  document.addEventListener('pointerdown', event => {
+    const btn = event.target instanceof Element ? event.target.closest('button') : null
+    if (!btn || btn.disabled) return
+    if (btn.matches('.primary, .lime, .card-cta, .choices button, .chip-btn, nav button')) {
+      spawnRipple(btn, event.clientX, event.clientY)
+    }
+    if (btn.matches('.lime, .card-cta.lime, #demo') && event.clientX) {
+      spawnSparks(event.clientX, event.clientY)
+    }
+  }, { passive: true })
+
+  if (!matchMedia('(pointer: fine)').matches) return
+
+  let activeTilt = null
+  document.addEventListener('pointermove', event => {
+    const target = event.target instanceof Element ? event.target : null
+    if (!target) return
+    const surface = target.closest('.card, .panel, .hero, .auth')
+    if (surface) {
+      const rect = surface.getBoundingClientRect()
+      surface.style.setProperty('--mx', ((event.clientX - rect.left) / rect.width * 100).toFixed(1) + '%')
+      surface.style.setProperty('--my', ((event.clientY - rect.top) / rect.height * 100).toFixed(1) + '%')
+    }
+    const card = target.closest('.media-card')
+    if (activeTilt && activeTilt !== card) {
+      activeTilt.style.removeProperty('--rx')
+      activeTilt.style.removeProperty('--ry')
+      activeTilt = null
+    }
+    if (card) {
+      const rect = card.getBoundingClientRect()
+      const px = (event.clientX - rect.left) / rect.width - 0.5
+      const py = (event.clientY - rect.top) / rect.height - 0.5
+      card.style.setProperty('--ry', (px * 4.5).toFixed(2) + 'deg')
+      card.style.setProperty('--rx', (-py * 4.5).toFixed(2) + 'deg')
+      activeTilt = card
+    }
+  }, { passive: true })
+}

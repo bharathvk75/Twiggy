@@ -6,6 +6,9 @@
   <title>Twiggy Genie</title>
   <meta name="theme-color" content="#08060E">
   <link rel="icon" href="/mark.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/app.css">
   <script type="module" src="/app.js"></script>
 </head>
@@ -54,9 +57,16 @@
   <main>
     <section id="welcome" hidden>
       <div class="hero">
-        <div class="eyebrow">Meet Genie</div>
+        <div class="hero-orb orb-a" aria-hidden="true"></div>
+        <div class="hero-orb orb-b" aria-hidden="true"></div>
+        <div class="eyebrow">✦ Meet Genie</div>
         <h1>What’s for <em>dinner?</em></h1>
         <p>Find a meal that fits your diet, budget and delivery time. You’ll see the cart before you decide.</p>
+        <div class="hero-pills" aria-hidden="true">
+          <span class="hero-pill">⚡ Instant cart preview</span>
+          <span class="hero-pill">🛡️ Allergy &amp; budget guard</span>
+          <span class="hero-pill">🎙️ Voice ordering</span>
+        </div>
         <img src="/dosa.svg" width="470" height="310" alt="Illustrated dosa with chutney and sambar">
       </div>
       <div class="auth">
@@ -79,16 +89,17 @@
         <section id="chat" aria-label="Ask Genie">
           <div class="chat-toolbar">
             <div class="agent-quick" aria-label="Agent quick actions">
-              <button type="button" class="chip-btn" data-agent="Show my cart">Cart</button>
-              <button type="button" class="chip-btn" data-agent="Track my order">Track</button>
-              <button type="button" class="chip-btn" data-agent="My usual">My usual</button>
-              <button type="button" class="chip-btn" id="agent-rescue">Rescue</button>
+              <button type="button" class="chip-btn" data-agent="Show my cart">🛒 Cart</button>
+              <button type="button" class="chip-btn" data-agent="Track my order">🛵 Track</button>
+              <button type="button" class="chip-btn" data-agent="My usual">⭐ My usual</button>
+              <button type="button" class="chip-btn" id="agent-rescue">🛟 Rescue</button>
             </div>
-            <button type="button" id="clear-chat" class="chip-btn">Clear chat</button>
+            <button type="button" id="clear-chat" class="chip-btn">✨ Clear chat</button>
           </div>
           <div id="conversation">
             <div id="intro">
               <div class="hero">
+                <div class="hero-orb orb-a" aria-hidden="true"></div>
                 <div class="eyebrow" id="location"></div>
                 <h1>What sounds <em>good today?</em></h1>
                 <img src="/dosa.svg" width="470" height="310" alt="">
@@ -98,6 +109,7 @@
             </div>
             <div id="messages" role="log" aria-label="Conversation" aria-live="polite"></div>
           </div>
+          <button type="button" id="scroll-bottom" class="scroll-pill" hidden aria-label="Jump to latest message">↓ Latest</button>
           <div id="voice-stage" hidden aria-live="polite">
             <span class="voice-dot" aria-hidden="true"></span>
             <div class="voice-meta">
@@ -144,11 +156,11 @@
             <button class="primary">Search</button>
           </form>
           <div id="explore-chips" class="choices" aria-label="Quick filters">
-            <button type="button" data-filter="all" aria-pressed="true">All</button>
-            <button type="button" data-filter="veg" aria-pressed="false">Veg only</button>
-            <button type="button" data-filter="budget" aria-pressed="false">Under ₹250</button>
-            <button type="button" data-filter="fast" aria-pressed="false">Under 30 min</button>
-            <button type="button" data-filter="rated" aria-pressed="false">4.5+ rated</button>
+            <button type="button" data-filter="all" aria-pressed="true">✨ All</button>
+            <button type="button" data-filter="veg" aria-pressed="false">🥬 Veg only</button>
+            <button type="button" data-filter="budget" aria-pressed="false">💸 Under ₹250</button>
+            <button type="button" data-filter="fast" aria-pressed="false">⚡ Under 30 min</button>
+            <button type="button" data-filter="rated" aria-pressed="false">⭐ 4.5+ rated</button>
           </div>
           <div id="results" aria-live="polite"></div>
         </section>

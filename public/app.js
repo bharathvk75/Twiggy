@@ -1,10 +1,11 @@
 import { $, node, button, group, money, allergenName, mountFields, profileInput, receipt } from './ui.js'
-import { initSplash, initSmoothCursor, fireConfetti, initSnow } from './fx.js'
+import { initSplash, initSmoothCursor, fireConfetti, initSnow, initInteractiveFx, popElement } from './fx.js'
 
 const app = { profile: null, cart: null, signup: false, busy: false, confirmationId: null, speakReplies: false, celebrated: new Set() }
 initSplash()
 initSnow()
 initSmoothCursor()
+initInteractiveFx()
 const savedTheme = (() => { try { return localStorage.getItem('twiggy-theme') } catch { return null } })()
 function setThemeState(next) {
   document.documentElement.dataset.theme = next
@@ -229,7 +230,16 @@ function showPage(page) {
     else tab.removeAttribute('aria-current')
   }
   $('#desk').classList.toggle('show-cart', page === 'basket')
-  for (const name of ['chat','orders','explore']) $('#' + name).hidden = page !== name
+  for (const name of ['chat','orders','explore']) {
+    const el = $('#' + name)
+    const active = page === name
+    el.hidden = !active
+    if (active) {
+      el.classList.remove('page-enter')
+      void el.offsetWidth
+      el.classList.add('page-enter')
+    }
+  }
   if (page === 'chat' && $('.live-order')) watchOrders()
   else if (page !== 'orders') events?.close()
   window.scrollTo(0, 0)
@@ -262,6 +272,8 @@ function renderCart(cart) {
   $('#rescue').hidden = !count
   $('#count').textContent = count + (count === 1 ? ' item' : ' items')
   $('#cart-tab').textContent = count ? 'Cart · ' + count : 'Cart'
+  popElement($('#count'))
+  popElement($('#cart-tab'))
   $('#preview').disabled = !count || cart.issues.length > 0
   const content = $('#cart')
   content.replaceChildren()
@@ -380,7 +392,18 @@ function applySwap(offer) {
 }
 
 function bottom() {
-  $('#conversation').scrollTop = $('#conversation').scrollHeight
+  const conv = $('#conversation')
+  conv.scrollTo({ top: conv.scrollHeight, behavior: 'smooth' })
+}
+const scrollBtn = $('#scroll-bottom')
+const convEl = $('#conversation')
+if (scrollBtn && convEl) {
+  const syncScrollBtn = () => {
+    const gap = convEl.scrollHeight - convEl.scrollTop - convEl.clientHeight
+    scrollBtn.hidden = gap < 140
+  }
+  convEl.addEventListener('scroll', syncScrollBtn, { passive: true })
+  scrollBtn.addEventListener('click', () => { bottom(); scrollBtn.hidden = true })
 }
 function bubble(text, user = false) {
   const block = group(user ? 'message user' : 'message')
