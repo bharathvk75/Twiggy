@@ -1,23 +1,5 @@
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
-export function initSplash() {
-  const splash = document.getElementById('splash')
-  if (!splash) return
-  if (reducedMotion()) {
-    splash.remove()
-    return
-  }
-  let done = false
-  const finish = () => {
-    if (done) return
-    done = true
-    splash.classList.add('is-done')
-    setTimeout(() => splash.remove(), 480)
-  }
-  splash.addEventListener('click', finish, { once: true })
-  setTimeout(finish, 1250)
-}
-
 export function popElement(el) {
   if (!el || reducedMotion()) return
   el.classList.remove('is-pop')
@@ -49,7 +31,7 @@ export function animateNumber(el, target, format = v => String(Math.round(v)), d
 
 export function flyToTable(sourceEl, imgSrc) {
   if (reducedMotion() || !sourceEl) return
-  const desktopTarget = document.getElementById('platter-stage') || document.getElementById('count')
+  const desktopTarget = document.getElementById('cart-drawer-btn') || document.getElementById('count')
   const mobileTarget = document.getElementById('cart-tab')
   const target = (mobileTarget && mobileTarget.offsetParent !== null) ? mobileTarget : desktopTarget
   if (!target) return
@@ -114,7 +96,7 @@ export function initInteractiveFx() {
   }
 
   const spawnSparks = (x, y) => {
-    const colors = ['#F5B700', '#C42430', '#FFE499', '#1E6B3A']
+    const colors = ['#F5B700', '#FF7036', '#FFE499', '#1E6B3A']
     for (let i = 0; i < 8; i++) {
       const spark = document.createElement('span')
       spark.className = 'fx-spark'
@@ -219,7 +201,7 @@ export function fireConfetti() {
   canvas.height = h * dpr
   ctx.scale(dpr, dpr)
 
-  const colors = ['#F5B700', '#C42430', '#FFE499', '#1E6B3A', '#FBF7F0']
+  const colors = ['#F5B700', '#FF7036', '#FFE499', '#1E6B3A', '#FBF7F0']
   const pieces = Array.from({ length: 110 }, () => ({
     x: w * 0.5,
     y: h * 0.34,

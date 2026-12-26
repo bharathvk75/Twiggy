@@ -1,5 +1,8 @@
+import { initFeast, refreshSplit } from './feast.js'
+import { initMotion, mountWheel } from './motion.js'
+import { initDiscovery, compareDishes } from './discovery.js'
 import { $, node, button, group, money, allergenName, mountFields, profileInput, receipt } from './ui.js'
-import { initSplash, fireConfetti, initInteractiveFx, popElement, animateNumber, flyToTable } from './fx.js'
+import { fireConfetti, initInteractiveFx, popElement, animateNumber, flyToTable } from './fx.js'
 import { CUISINES, dishPhoto, getIngredients } from './dishes-meta.js'
 
 const app = {
@@ -16,7 +19,8 @@ const app = {
   modalDish: null
 }
 
-initSplash()
+
+initMotion()
 initInteractiveFx()
 
 // Theme (Default: Editorial Cream & Oxblood; toggle to Midnight Oxblood Dark)
@@ -31,7 +35,7 @@ function setThemeState(next) {
   const toggle = $('#theme-toggle')
   if (toggle) toggle.setAttribute('aria-pressed', String(next === 'dark'))
   const meta = document.querySelector('meta[name=theme-color]')
-  if (meta) meta.setAttribute('content', next === 'light' ? '#F4ECE0' : '#140508')
+  if (meta) meta.setAttribute('content', next === 'light' ? '#faf9f6' : '#101010')
   try { localStorage.setItem('twiggy-theme-ed', next) } catch {}
 }
 function applyTheme(theme, animate = false) {
@@ -139,13 +143,13 @@ async function perform(label, action) {
   if (app.busy) return
   app.busy = true
   $('#notice').textContent = ''
-  $('#settings-error').textContent = ''
+  $('#auth-error').textContent = $('#settings-error').textContent = ''
   $('#loading').textContent = label
   $('main').setAttribute('aria-busy', 'true')
   try {
     await action()
   } catch (error) {
-    const target = $(modal.open ? '#settings-error' : '#notice')
+    const target = $(modal.open ? '#settings-error' : $('#auth').open ? '#auth-error' : '#notice')
     target.textContent = error.status ? error.message : 'Connection interrupted. Check your cart and orders before trying again.'
   } finally {
     app.busy = false
@@ -191,10 +195,10 @@ function openDishModal(dish, restaurant) {
     banner.textContent = '⚠ Listed allergen conflict: ' + flagged.map(allergenName).join(', ')
   } else if (dish.allergens.length) {
     banner.className = 'safety-banner'
-    banner.textContent = '✓ Safe for your profile · Contains ' + dish.allergens.map(allergenName).join(', ')
+    banner.textContent = 'Listed allergens: ' + dish.allergens.map(allergenName).join(', ')
   } else {
     banner.className = 'safety-banner'
-    banner.textContent = '✓ Listed allergen-free & safe for your profile'
+    banner.textContent = 'No allergens listed. Cross-contact is unknown.'
   }
   dishModal.showModal()
 }
@@ -204,6 +208,7 @@ bind('#dish-modal-add', () => {
   const d = app.modalDish.dish
   const src = $('#dish-modal-img')
   dishModal.close()
+  $('#matches').close()
   flyToTable(src, src.src)
   edit({ dish_id: d.id })
 })
@@ -212,7 +217,7 @@ bind('#dish-modal-add', () => {
 function switchAuth(signup) {
   app.signup = signup
   $('#auth-title').textContent = $('#login').textContent = signup ? 'Create account' : 'Sign in'
-  $('#auth-note').textContent = signup ? 'Use at least 10 characters for your password.' : 'Open your table and pick up where you left off.'
+  $('#auth-note').textContent = signup ? 'Use at least 10 characters for your password.' : 'Pick up where you left off.'
   $('#switch').textContent = signup ? 'Have an account? Sign in' : 'New here? Create an account'
   $('#credentials').elements.password.autocomplete = signup ? 'new-password' : 'current-password'
   $('#signup-fields').replaceChildren()
@@ -220,10 +225,17 @@ function switchAuth(signup) {
 }
 function signOut() {
   events?.close()
+  messageInput.value = ''
+  setDrawer(false)
+  closeGenie()
   modal.close()
   dishModal.close()
   clearConfirmation()
   resetRescue()
+  $('#matches').close()
+  $('#feast').close()
+  $('#split').open = false
+  window.scrollTo(0,0)
   app.profile = app.cart = null
   app.bookDishes = []
   $('#desk').hidden = $('nav').hidden = $('#account').hidden = true
@@ -267,7 +279,11 @@ function renderAccordion() {
     }
     btn.addEventListener('pointerenter', () => { if (!mobile.matches) open() })
     btn.addEventListener('click', () => {
-      if (!btn.classList.contains('is-open') && mobile.matches) { open(); return }
+      if (!btn.classList.contains('is-open') && mobile.matches) {
+        open()
+        btn.scrollIntoView({block:'nearest',inline:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'})
+        return
+      }
       $('#search').elements.cuisine.value = c.value
       selectCuisineBubble(c.value)
       navigate('explore')
@@ -343,18 +359,16 @@ function renderHeroDish(entry) {
   const parts = dish.name.split(' ')
   const line1 = parts[0]
   const rest = parts.slice(1).join(' ') || restaurant.cuisine
-  $('#hero-eyebrow').textContent = 'TWIGGY GENIE · ' + app.profile.city.toUpperCase() + ' · ' + dietNames[app.profile.diet].toUpperCase()
+  $('#hero-eyebrow').textContent = '✦  ' + app.profile.city.toUpperCase() + ' · ' + dietNames[app.profile.diet].toUpperCase()
   const title = $('#hero-title')
   title.replaceChildren(document.createTextNode(line1), document.createElement('br'), node('em', rest))
-  $('#hero-desc').textContent = `Fresh from ${restaurant.name} (${restaurant.cuisine}). Listed allergens checked against your profile before every bite.`
+  $('#hero-desc').textContent = `${restaurant.name} · ${restaurant.cuisine}`
   $('#hero-rating').textContent = '★ ' + (dish.rating || restaurant.rating)
   $('#hero-eta').textContent = dish.eta_minutes + ' min'
-  $('#hero-safety').textContent = dish.allergens.length ? 'Contains ' + dish.allergens.map(allergenName).join(', ') : 'Listed Allergen-Free'
-  const img = $('#hero-dish-img')
-  img.src = dishPhoto(dish.name, restaurant.cuisine)
-  img.alt = dish.name
+  $('#hero-safety').textContent = dish.allergens.length ? 'Contains ' + dish.allergens.map(allergenName).join(', ') : 'No allergens listed'
+  const img = $('#dish-wheel .selected img')
   const addBtn = $('#hero-add')
-  addBtn.textContent = 'ADD TO TABLE · ' + money(dish.price)
+  addBtn.textContent = 'Add to cart · ' + money(dish.price)
   addBtn.onclick = () => { flyToTable(img, img.src); edit({ dish_id: dish.id }) }
   $('#hero-inspect').onclick = () => openDishModal(dish, restaurant)
   $('#hero-ingredients').replaceChildren(...getIngredients(dish.name).slice(0, 4).map(ing => node('span', ing, 'ing-pill')))
@@ -384,7 +398,7 @@ function renderBookSpread(animate = false) {
   $('#book-spice').textContent = spiceDots(dish.spice_level)
   $('#book-rating').textContent = '★ ' + (dish.rating || restaurant.rating)
   const al = $('#book-allergen')
-  al.textContent = dish.allergens.length ? 'Contains ' + dish.allergens.map(allergenName).join(', ') : 'Allergen-Free'
+  al.textContent = dish.allergens.length ? 'Contains ' + dish.allergens.map(allergenName).join(', ') : 'No allergens listed'
   al.className = dish.allergens.length ? 'warn-tag' : 'safe-tag'
   $('#book-add').onclick = () => { flyToTable(img, img.src); edit({ dish_id: dish.id }) }
   $('#book-inspect').onclick = () => openDishModal(dish, restaurant)
@@ -401,6 +415,8 @@ bind('#book-next', () => {
 })
 
 async function enter(profile) {
+  $('#auth').close()
+  window.scrollTo(0,0)
   app.profile = profile
   resetRescue()
   $('#rescue-budget').max = $('#rescue-budget').placeholder = String(profile.budget)
@@ -437,12 +453,22 @@ submit('#credentials', form => perform(app.signup ? 'Creating account…' : 'Sig
   await enter(response.profile)
 }))
 bind('#switch', () => { if (!app.busy) switchAuth(!app.signup) })
-bind('#demo', () => perform('Preparing your demo…', async () => {
+bind('#compare', () => compareDishes(app, openDishModal))
+initDiscovery(signup => {
+  switchAuth(signup)
+  $('#auth-error').textContent = ''
+  $('#auth').showModal()
+}, cuisine => perform('Preparing your demo…', async () => {
   const response = await api('/signup', {
     email: 'demo-' + randomId() + '@example.com', password: randomId(),
     city: 'Bengaluru', address: 'City centre', diet: 'veg', allergens: [], budget: 1000
   })
   await enter(response.profile)
+  if (cuisine) {
+    $('#search').elements.cuisine.value = cuisine
+    showPage('explore')
+    await search()
+  }
 }))
 bind('#logout', () => perform('Signing out…', async () => { await api('/logout', {}); signOut() }))
 
@@ -472,16 +498,59 @@ function setDrawer(open) {
   if (body) body.classList.toggle('drawer-open', open)
   if (backdrop) backdrop.hidden = !open
   if (btn) btn.setAttribute('aria-expanded', String(open))
+  $('#workspace').inert = open
+  $('.masthead').inert = open || !$('#chat').hidden
+  if (open && !$('#chat').hidden) cancelVoice()
+  if (open) $('#basket-close').focus({ preventScroll: true })
+  else if ($('#basket').contains(document.activeElement)) {
+    const target = !$('#chat').hidden ? '#minimize' : mobile.matches ? '#cart-tab' : '#cart-drawer-btn'
+    $(target).focus({preventScroll:true})
+  }
 }
 bind('#cart-drawer-btn', () => setDrawer(!$('.desk-body').classList.contains('drawer-open')))
 bind('#basket-close', () => setDrawer(false))
 bind('#basket-backdrop', () => setDrawer(false))
-document.addEventListener('keydown', e => { if (e.key === 'Escape') setDrawer(false) })
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || $('dialog[open]')) return
+  if ($('.drawer-open')) setDrawer(false)
+  else if (!$('#chat').hidden && !app.busy) closeGenie()
+})
+
+let previousPage = 'dashboard'
+function closeGenie() {
+  if ($('#chat').hidden) return
+  cancelVoice()
+  $('#chat').hidden = $('#chat-shade').hidden = true
+  if (previousPage !== 'orders' && !$('.live-order')) events?.close()
+  $('#ask-genie').setAttribute('aria-expanded', 'false')
+  $('.masthead').inert = false
+  $('#' + previousPage).inert = false
+  app.currentPage = previousPage
+  $('#ask-genie').focus({ preventScroll: true })
+}
+for (const id of ['#minimize', '#chat-shade']) bind(id, () => {
+  if (!app.busy) closeGenie()
+})
 
 // Navigation
 function showPage(page) {
   if (page === 'basket') { setDrawer(true); return }
   setDrawer(false)
+  if (page === 'chat') {
+    if (!$('#chat').hidden) return
+    previousPage = app.currentPage
+    $('.masthead').inert = true
+    $('#' + previousPage).inert = true
+    app.currentPage = page
+    $('#ask-genie').setAttribute('aria-expanded', 'true')
+    $('#chat').hidden = $('#chat-shade').hidden = false
+    $('#minimize').focus({preventScroll: true})
+    if ($('.live-order')) watchOrders()
+    bottom()
+    return
+  }
+  closeGenie()
+  window.scrollTo(0, 0)
   app.currentPage = page
   for (const tab of document.querySelectorAll('nav [data-page]')) {
     if (tab.dataset.page === page) tab.setAttribute('aria-current', 'page')
@@ -497,9 +566,7 @@ function showPage(page) {
       el.classList.add('page-enter')
     }
   }
-  if (page === 'chat' && $('.live-order')) watchOrders()
-  else if (page !== 'orders') events?.close()
-  if (page === 'chat') bottom()
+  if (page !== 'orders') events?.close()
 }
 function navigate(page) {
   return perform('Loading…', async () => {
@@ -521,6 +588,8 @@ mobile.onchange = () => {
 
 // Dashboard Loader (Hero Dish + Menu Book + Craving Strip + Order Desk!)
 async function loadDashboard() {
+  app.bookDishes = []
+  for (const el of document.querySelectorAll('.hero-editorial, .match-head, .book-section, .craving-list')) el.hidden = true
   if (!app.profile) return
   try {
     const { restaurants } = await tool('search_restaurants', {})
@@ -546,10 +615,12 @@ async function loadDashboard() {
       if (collected.length >= 10) break
     }
     if (collected.length) {
+      for (const el of document.querySelectorAll('.hero-editorial, .match-head, .book-section, .craving-list')) el.hidden = false
+      $('.match-head').hidden = collected.length < 2
       app.bookDishes = collected
       const altIdx = collected.findIndex(e => e.dish.name !== collected[0].dish.name && e.restaurant.cuisine !== collected[0].restaurant.cuisine)
       app.bookIdx = altIdx > 0 ? altIdx : Math.min(1, collected.length - 1)
-      renderHeroDish(collected[0])
+      mountWheel(collected, renderHeroDish, openDishModal)
       renderBookSpread(false)
 
       const strip = $('#craving-strip')
@@ -574,7 +645,7 @@ async function loadDashboard() {
     host.replaceChildren()
     if (!list.length) {
       host.append(group('empty-desk',
-        node('span', 'No orders yet — seat a dish on your platter or ask Genie.'),
+        node('span', 'No orders yet — add a dish to your cart or ask Genie.'),
         button('Ask Genie →', () => navigate('chat'), 'btn-gold-sm')))
       return
     }
@@ -608,13 +679,14 @@ function renderCart(cart) {
     resetRescue()
   }
   app.cart = cart
+  refreshSplit(cart.total)
   const count = cart.items.reduce((n, line) => n + line.quantity, 0)
   $('#rescue').hidden = !count
   $('#count').textContent = count + (count === 1 ? ' item' : ' items')
   const tabLbl = $('#cart-tab-label')
-  if (tabLbl) tabLbl.textContent = count ? 'Table (' + count + ')' : 'Table'
+  if (tabLbl) tabLbl.textContent = count ? 'Cart (' + count + ')' : 'Cart'
   const mastLbl = $('#mast-table-label')
-  if (mastLbl) mastLbl.textContent = 'Table · ' + count
+  if (mastLbl) mastLbl.textContent = 'Cart · ' + count
   popElement($('#cart-drawer-btn'))
   popElement($('#count'))
   $('#preview').disabled = !count || cart.issues.length > 0
@@ -637,9 +709,9 @@ function renderCart(cart) {
     icon.src = '/mark.svg'
     icon.alt = ''
     icon.width = icon.height = 42
-    content.append(group('empty', icon, node('strong', 'Your table is empty'),
+    content.append(group('empty', icon, node('strong', 'Your cart is empty'),
       node('p', 'Pick a dish or ask Genie.', 'small'),
-      button('Open Menu Book', () => navigate('explore'), 'link')))
+      button('Explore kitchens', () => navigate('explore'), 'link')))
     return
   }
   for (const item of cart.items) {
@@ -672,6 +744,7 @@ async function loadCart() {
     renderCart((await tool('view_cart')).cart)
   } catch (err) {
     app.cart = null
+    refreshSplit(0)
     clearConfirmation()
     resetRescue()
     $('#count').textContent = 'Unavailable'
@@ -680,20 +753,21 @@ async function loadCart() {
     throw err
   }
 }
-function edit(change) {
-  return perform('Updating table…', async () => {
+function edit(change, reveal = false) {
+  return perform('Updating cart…', async () => {
     clearConfirmation()
     if (!app.cart) await loadCart()
     try {
       const next = await tool('add_to_cart', { ...change, expected_version: app.cart.version })
       renderCart(next.cart)
-      if (!mobile.matches && app.currentPage !== 'dashboard') setDrawer(true)
+      if (reveal || (!mobile.matches && app.currentPage !== 'dashboard')) setDrawer(true)
     } catch (err) {
       if (app.profile) await loadCart()
       throw err
     }
   })
 }
+initFeast({app, tool, visible, edit, loadCart, setDrawer})
 bind('#preview', () => { setDrawer(false); send('preview my cart') })
 
 // Cart Rescue
@@ -762,7 +836,7 @@ function setOrbActive(on, text) {
   const st = $('#orb-status')
   if (st && text) st.textContent = text
 }
-function bottom() { $('#conversation').scrollTo({ top: $('#conversation').scrollHeight, behavior: 'smooth' }) }
+function bottom() { $('#conversation').scrollTo({ top: $('#conversation').scrollHeight, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' }) }
 const scrollBtn = $('#scroll-bottom')
 const convEl = $('#conversation')
 if (scrollBtn && convEl) {
@@ -884,6 +958,7 @@ function renderReply(reply, block) {
 function send(message) {
   if (!message.trim()) return
   return perform('Genie is checking…', async () => {
+    $('#voice-review').hidden = true
     showPage('chat')
     const payload = { message }
     if (/^yes[.!?]*$/i.test(message.trim()) && app.confirmationId) payload.confirmation_id = app.confirmationId
@@ -901,7 +976,11 @@ function send(message) {
     }
   })
 }
-submit('#composer', () => { app.speakReplies = false; send(messageInput.value.trim()) })
+submit('#composer', () => {
+  if (!messageInput.value.trim()) return
+  app.speakReplies = !$('#voice-review').hidden
+  send(messageInput.value.trim())
+})
 for (const btn of document.querySelectorAll('[data-agent]')) {
   btn.addEventListener('click', () => { if (!app.busy && app.profile) send(btn.dataset.agent) })
 }
@@ -929,6 +1008,44 @@ let whisperPipe = null
 let voiceFrame = 0
 let voiceTimer = 0
 let voiceAudioCtx = null
+let voiceEpoch = 0
+let capture = null
+function release(stream) {
+  stream?.getTracks().forEach(track => track.stop())
+  if (capture === stream) capture = null
+}
+function cancelVoice() {
+  voiceEpoch++
+  $('#voice-review').hidden = true
+  const rec = activeRec
+  activeRec = null
+  try { rec?.abort() } catch {}
+  try { localRecorder?.stop() } catch {}
+  localRecorder = null
+  release(capture)
+  app.speakReplies = false
+  window.speechSynthesis?.cancel()
+  $('#voice-in').disabled = false
+  hideVoiceStage()
+}
+window.addEventListener('pagehide', cancelVoice)
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && !$('#chat').hidden) cancelVoice()
+})
+function voiceText(text, alternatives = []) {
+  messageInput.value = text
+  $('#voice-review').hidden = false
+  $('#heard-options').replaceChildren(...alternatives.map(value => button(value, () => {
+    messageInput.value = value
+    messageInput.focus({preventScroll:true})
+  })))
+  messageInput.focus({preventScroll:true})
+}
+bind('#discard-speech', () => {
+  messageInput.value = ''
+  $('#voice-review').hidden = true
+  messageInput.focus()
+})
 
 function ensureVoiceBars() {
   const wrap = $('#voice-bars')
@@ -1013,16 +1130,15 @@ function hideVoiceStage() {
 }
 bind('#voice-stop', () => {
   if (localRecorder) { try { localRecorder.stop() } catch {} return }
-  if (activeRec) { try { activeRec.stop() } catch {} activeRec = null; hideVoiceStage(); return }
-  try { window.speechSynthesis?.cancel() } catch {}
-  hideVoiceStage()
+  if (activeRec) { cancelVoice(); return }
+  cancelVoice()
 })
 async function getWhisper() {
   if (whisperPipe) return whisperPipe
   const t = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.4.0/+esm')
   t.env.allowLocalModels = false
   if (t.env.backends?.onnx?.wasm) t.env.backends.onnx.wasm.numThreads = 1
-  whisperPipe = await t.pipeline('automatic-speech-recognition', 'Xenova/whisper-tiny.en', {
+  whisperPipe = await t.pipeline('automatic-speech-recognition', 'Xenova/whisper-base.en', {
     dtype: 'q8',
     progress_callback: info => {
       if (info?.status === 'progress' && typeof info.progress === 'number')
@@ -1057,6 +1173,7 @@ async function startLocalVoice() {
     $('#notice').textContent = 'Voice recording is not supported in this browser. Type your order instead.'
     return
   }
+  const epoch = ++voiceEpoch
   let stream
   try {
     stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } })
@@ -1064,72 +1181,103 @@ async function startLocalVoice() {
     $('#notice').textContent = 'Microphone access was blocked. Allow mic in browser settings and retry.'
     return
   }
+  if (epoch !== voiceEpoch) return release(stream)
+  capture = stream
   const chunks = []
-  const recorder = new MediaRecorder(stream)
+  let recorder
+  try { recorder = new MediaRecorder(stream) } catch {
+    cancelVoice()
+    $('#notice').textContent = 'Recording unavailable. Type your request instead.'
+    return
+  }
   localRecorder = recorder
-  getWhisper().catch(() => {})
+  // Load the model only once recording finishes.
   const finishTimer = setTimeout(() => { if (recorder.state === 'recording') recorder.stop() }, 15000)
   recorder.ondataavailable = e => { if (e.data?.size) chunks.push(e.data) }
   recorder.onstop = async () => {
     clearTimeout(finishTimer)
+    release(stream)
+    if (epoch !== voiceEpoch) return
     localRecorder = null
-    for (const track of stream.getTracks()) track.stop()
     $('#voice-in').disabled = true
     setVoiceStage('processing', 'Transcribing', 'Processing locally')
     try {
       const [pipe, audio] = await Promise.all([getWhisper(), decodeAudio16k(new Blob(chunks, { type: recorder.mimeType || 'audio/webm' }))])
+      if (epoch !== voiceEpoch) return
       if (!hasSpeechEnergy(audio)) { hideVoiceStage(); $('#notice').textContent = 'No speech heard. Retry and tap Stop.'; return }
       const spoken = String((await pipe(audio, { chunk_length_s: 30, stride_length_s: 5 }))?.text || '').replace(/\[.*?\]/g, '').trim()
+      if (epoch !== voiceEpoch) return
       hideVoiceStage()
       if (!spoken) { $('#notice').textContent = 'No speech heard.'; return }
-      messageInput.value = spoken
-      app.speakReplies = true
-      await send(spoken)
-    } catch (err) {
+      await voiceText(spoken)
+    } catch {
+      if (epoch !== voiceEpoch) return
       hideVoiceStage()
-      $('#notice').textContent = 'Local voice failed (' + (err?.message || 'blocked') + '). Type instead.'
+      $('#notice').textContent = 'Speech model unavailable. Type your request instead.'
     } finally {
-      $('#voice-in').disabled = false
-      setMicState('idle')
+      if (epoch === voiceEpoch) { $('#voice-in').disabled = false; setMicState('idle') }
     }
   }
   setVoiceStage('listening', 'Listening', 'Speak now, then tap Stop', stream)
-  recorder.start(250)
+  try { recorder.start(250) } catch { clearTimeout(finishTimer); cancelVoice(); $('#notice').textContent = 'Recording unavailable.' }
 }
 bind('#voice-in', async () => {
+  if (app.busy) return
+  window.speechSynthesis?.cancel()
   if (localRecorder) { try { localRecorder.stop() } catch {} return }
   if (preferLocalVoice) { await startLocalVoice(); return }
-  if (activeRec) { try { activeRec.stop() } catch {} activeRec = null; hideVoiceStage(); return }
+  if (activeRec) { cancelVoice(); return }
+  const epoch = ++voiceEpoch
   let micStream = null
   if (navigator.mediaDevices?.getUserMedia) {
-    try { micStream = await navigator.mediaDevices.getUserMedia({ audio: true }) }
+    try { micStream = await navigator.mediaDevices.getUserMedia({ audio: {echoCancellation:true, noiseSuppression:true, autoGainControl:true, channelCount:1} }) }
     catch { $('#notice').textContent = 'Microphone access blocked.'; return }
   }
-  const rec = new SpeechRecognitionAPI()
+  if (epoch !== voiceEpoch) return release(micStream)
+  capture = micStream
+  let rec
+  try { rec = new SpeechRecognitionAPI() } catch {
+    cancelVoice()
+    preferLocalVoice = true
+    $('#notice').textContent = 'Retry to use local recognition.'
+    return
+  }
   activeRec = rec
   rec.lang = 'en-IN'
+  rec.maxAlternatives = 3
+  if ('phrases' in rec && window.SpeechRecognitionPhrase) {
+    try {
+      rec.phrases = ['biryani','masala dosa','paneer','idli','chole','jain','peanut','gluten','tree nut','rupees']
+        .map(word => new window.SpeechRecognitionPhrase(word, 2))
+    } catch { /* Contextual recognition is optional. */ }
+  }
   rec.interimResults = true
   setVoiceStage('listening', 'Listening…', 'Speak your order', micStream)
   let finalTranscript = ''
   rec.onresult = event => {
+    if (epoch !== voiceEpoch || activeRec !== rec) return
     let interim = ''
-    for (let i = event.resultIndex; i < event.results.length; i++) {
+    finalTranscript = ''
+    for (let i = 0; i < event.results.length; i++) {
       const chunk = event.results[i][0]?.transcript || ''
       if (event.results[i].isFinal) finalTranscript += chunk + ' '
       else interim += chunk
     }
     const live = (finalTranscript + interim).trim()
     if (live) { messageInput.value = live; $('#voice-sub').textContent = '“' + live + '”' }
-    if (finalTranscript.trim()) {
+    if (finalTranscript.trim() && !interim) {
       const spoken = finalTranscript.trim()
       finalTranscript = ''
-      app.speakReplies = true
+      activeRec = null
+      release(micStream)
       try { rec.stop() } catch {}
       hideVoiceStage()
-      send(spoken)
+      const options = event.results.length === 1 ? Array.from(event.results[0]).slice(1).map(x=>x.transcript.trim()) : []
+      voiceText(spoken, [...new Set(options)].filter(x=>x && x!==spoken))
     }
   }
   rec.onerror = event => {
+    if (epoch !== voiceEpoch || activeRec !== rec) return
     const code = event?.error
     if (code === 'aborted') return
     if (micStream) { for (const t of micStream.getTracks()) t.stop(); micStream = null }
@@ -1147,7 +1295,7 @@ bind('#voice-in', async () => {
     if (micStream) { for (const t of micStream.getTracks()) t.stop(); micStream = null }
     if (activeRec === rec) { activeRec = null; if (!localRecorder) hideVoiceStage() }
   }
-  try { rec.start() } catch { activeRec = null; hideVoiceStage() }
+  try { rec.start() } catch { cancelVoice(); $('#notice').textContent = 'Voice input could not start. Type instead.' }
 })
 
 // Menu Book / Restaurants
@@ -1178,7 +1326,7 @@ async function search() {
   for (const restaurant of restaurants) {
     const { name, id, cuisine, rating, min_price, eta_minutes } = restaurant
     const openMenu = () => { if (!app.busy) perform('Opening menu…', () => menu(id, args)) }
-    const cover = group('cover-wrap', thumb(cuisine, name),
+    const cover = group('cover-wrap', thumb(cuisine, '', cuisine),
       node('span', '★ ' + rating, 'cover-pill left'),
       node('span', eta_minutes + ' min', 'cover-pill right'))
     const linkBtn = button('View menu', openMenu, 'card-cta')
@@ -1226,7 +1374,7 @@ async function menu(restaurant_id, filters) {
     const meta = group('meta-pills',
       node('span', spiceDots(dish.spice_level), 'meta-chip'),
       ...(dish.rating ? [node('span', '★ ' + dish.rating, 'meta-chip')] : []),
-      node('span', dish.allergens.length ? 'Contains ' + dish.allergens.map(allergenName).join(', ') : 'Allergen-free',
+      node('span', dish.allergens.length ? 'Contains ' + dish.allergens.map(allergenName).join(', ') : 'No allergens listed',
         dish.allergens.length ? 'meta-chip warn' : 'meta-chip safe'))
     frag.append(group('media-card', cover,
       group('card-body', node('h3', dish.name), meta,

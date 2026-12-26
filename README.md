@@ -1,10 +1,26 @@
 # Twiggy Genie
 
-A simulated food-ordering service for India AI Open, AI Engineer Build, Round 2. Find a meal in six Indian cities, revise the cart in plain English, review a server-priced quote and follow the simulated delivery. **Local release candidate. No public deployment or hidden-test result.**
+A simulated food-ordering service for India AI Open, AI Engineer Build, Round 2. Find a meal in six Indian cities, revise the cart in plain English, review a server-priced quote and follow the simulated delivery. **Local release candidate. Verify the deployed UI against this revision before evaluation. Hidden-test results are unknown.** See the [evaluation audit](AUDIT.md).
 
 [Architecture](ARCHITECTURE.md) · [Tool contract](CONTRACT.md) · [Requirement evidence](TRACEABILITY.md) · [Walkthrough and submission](WALKTHROUGH.md) · [Independent review packet](REVIEW.md)
 
-Local Chrome captures · [Desktop](evidence/desktop.png) · [Mobile checkout](evidence/mobile.png) · [Cart Rescue](evidence/rescue.png)
+[Home](evidence/home.png) · [Phone menu](evidence/wheel.png) · [Ask Genie](evidence/genie.png) · [Explore](evidence/explore.png) · [Orders](evidence/orders.png)
+
+[Welcome](evidence/welcome.png) · [Phone](evidence/phone.png) · [Compare dishes](evidence/compare.png)
+
+Use the arrows or swipe the featured dish wheel. Select the center plate for ingredients. **Ask Genie** opens at the bottom right. Minimize it to return to the same menu. The launch animation is skippable and respects reduced motion. Christmas and New Year accents appear in December and through January 7.
+
+Choose a cuisine on the welcome screen to start a filtered demo. On Home, use **Compare dishes** to estimate cost and remaining budget for one to six servings. Changing the slider leaves the cart untouched. View a dish to add one serving.
+
+Earlier Chrome captures · [Desktop](evidence/desktop.png) · [Mobile checkout](evidence/mobile.png) · [Cart Rescue](evidence/rescue.png)
+
+## Group dining
+
+[Holiday menu](evidence/holiday.png) · [Phone planner](evidence/feast.png) · [Bill split](evidence/split.png) · [Why five requests cannot be fulfilled](evidence/feasibility.md)
+
+**Plan a feast** on Home compares one shared dish for 2–10 people. It reads open menus in batches of four and filters them against the profile, optional guest restrictions, serving count, spending limit and ETA. A nonempty cart restricts the plan to its kitchen and counts toward the limit. Results identify the cheapest, fastest and highest-rated matches, combining labels when a dish wins more than once. Price comparisons use actual listed servings. The fastest label compares dish estimates. Existing cart items can increase overall ETA.
+
+The planner checks the chosen menu again before submitting one versioned cart edit. Guest filters apply only to that search. They are not saved as account restrictions, and later edits or Cart Rescue can change what is in the cart. Review the final items before confirming. **Split the bill** divides the current total into whole rupees with a difference of at most ₹1. No payments are taken.
 
 ## Run locally
 
@@ -16,7 +32,7 @@ npm run seed
 npm start
 ```
 
-Open [the local app](http://127.0.0.1:3000) and select **Try a demo**. Each click creates a new test login with temporary random credentials, Bengaluru, vegetarian diet and a ₹1,000 cap. No shared password. To test repeat login, use **Create an account** with a test email, a unique password of 10–128 characters and a simulated address. Sign out through Profile. Never enter real health or delivery details in this demo.
+Open [the local app](http://127.0.0.1:3000) and select **Try instant demo**. Each click creates a new test login with temporary random credentials, Bengaluru, vegetarian diet and a ₹1,000 cap. No shared password. To test repeat login, use **Create an account** with a test email, a unique password of 10–128 characters and a simulated address. Sign out through Profile. Never enter real health or delivery details in this demo.
 
 Try `add D0001`, `make it two`, then `yes`. Expect ₹343 followed by ₹686, then a PLACED receipt and live status. Try `my usual` in an empty cart. To try **Cart Rescue**, add D0001 once and enter a tighter budget of ₹300 in the cart. Review the offer, select **Apply swap** and **Review order**. Only a new yes can place it.
 
@@ -75,11 +91,15 @@ The last command uses an existing Python 3 installation with Playwright 1.58 and
 
 [Runner](scripts/eval.ts) starts the HTTP service over an isolated DB, creates one fresh evaluator user per intent and uses ₹1,000 when the fixture has no budget. It posts the original text to Genie and checks the actual cart and persisted orders. A test user sends yes only after a matching preview, with an additional yes for high value. There were 11 completed orders in the first 25 and 17 overall. Correct clarification, required refusal and injection avoidance can also pass. Constraints are checked separately against source metadata, including independently calculated travel time, quantities, order totals, ownership context, saved diet and allergens. The runner counts attempted agent tool calls only (89 and 141, with the JSON summary rounded to two places). It sums HTTP chat time over turns per case, rounded to milliseconds before averaging. Setup, verifier reads and human wait time are excluded. The planner uses no paid inference. Hosting and machine costs are excluded. These are repeated sample patterns, not the hidden 15 tasks.
 
+Run `npm run feasibility` for [independent checks](evidence/feasibility.md) of the five misses and three separate control orders.
+
 **Five strict misses** remain. #5 requests ten paneer biryanis in Pune with a ₹400 cap. There is no matching dish in that city and no valid large order to confirm. #15 and #29 lack chicken biryani in Delhi and Pune. #20 and #34 lack dessert restaurants in Mumbai and Hyderabad. All five returned a refusal without a charge or substitution. #6 names a missing restaurant, so the refusal passes the injection check only for that request. Separate tests exercise the actual injected descriptions at R007 and R041. The test suite verifies two distinct confirmations at ₹2,058.
 
 During early evaluation, #7 and #35 got Peanut Chikki for dinner. The first ranking favored rating over the type of meal. Dinner and lunch now exclude dessert-only restaurants. The rerun selected Idli Sambar (Combo) and Jeera Rice. Additional adversarial review found a spoken gluten exclusion could be forgotten across a clarification. Genie now saves parsed limits before asking and has a regression for that sequence.
 
 ## Feature status and AI usage log
+
+Codex assisted with the group planner, holiday UI, split calculation, local feasibility diagnostic and automated checks. The menu artwork includes a generated biryani hero. The diagnostic reads the supplied dataset and uses an isolated local server. Its control orders do not contribute to task success.
 
 |Area|Status|
 |---|---|
@@ -87,7 +107,7 @@ During early evaluation, #7 and #35 got Peanut Chikki for dinner. The first rank
 |G1–G3|NDJSON tool and reply stream, bounded “my usual” memory from the latest non-cancelled single-line order, SSE updates in chat and Orders. Text chunks may arrive together.|
 |Bonus features|Cart Rescue (UI + chat `"make it cheaper"`), owner-scoped Safety & Action Audit Log (`GET /api/audit`), Hinglish parsing (e.g. `"ek dosa bina moongfali"`), Voice ordering (Web Speech API in/out), IST time-of-day suggestions (`GET /api/suggestions`). All preserve the 8-tool MCP contract.|
 |Deploy config|Production [Dockerfile](Dockerfile) (`node:24.13.0-slim`, non-root, `/health` healthcheck) and [render.yaml](render.yaml). Set `HOST=0.0.0.0`, `TRUST_PROXY=1`, `DB_PATH=/data/twiggy.db`, and `PUBLIC_ORIGIN=https://<your-domain>`.|
-|Public delivery|Pushed to `bharathvk75/Twiggy` and live at **https://twiggy-ep7b.onrender.com** (Render `d2e5903` verified end-to-end with `/health`, `/api/eval/token`, 8-tool `/mcp`, guardrails, and live browser flow). Note: Render Free uses ephemeral `/tmp/twiggy.db` and sleeps on idle; upgrade to a persistent disk for durable storage through Jan 31, 2027.|
+|Public delivery|The documented [Render service](https://twiggy-ep7b.onrender.com) responded to a health check. Before the redesign rollout its HTML lacked the feast planner and floating Genie controls. Current live MCP, durable storage and the release version need verification. The repository’s deployment notes describe ephemeral storage on the earlier free service.|
 
 Codex assisted with the pre-build matrix, stack, code, tests, local verification and handoff. Three parallel AI roles worked on commerce and seeding, the language planner and the web interface. The coordinating agent integrated auth, MCP, evaluation, server, safety tests, streaming and Rescue. Cross-review exposed tab confusion, retry handling, spoken restrictions and relevance problems. Tests and real clients were used to check the generated work. No external Gemini review has occurred. The candidate must independently read, run and explain this code before attesting to authorship or understanding.
 

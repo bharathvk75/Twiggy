@@ -3,62 +3,63 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Twiggy Genie — The Kitchen Book</title>
-  <meta name="theme-color" content="#2B0A10">
+  <title>Twiggy Genie — Food delivery</title>
+  <meta name="theme-color" content="#090a09">
   <link rel="icon" href="/mark.svg">
   <link rel="stylesheet" href="/app.css">
+  <link rel="stylesheet" href="/studio.css">
+  <link rel="stylesheet" href="/motion.css">
+  <link rel="stylesheet" href="/feast.css">
   <script type="module" src="/app.js"></script>
 </head>
 <body>
-  <div id="theme-wipe" aria-hidden="true"></div>
-  <div id="splash" aria-hidden="true">
-    <div class="splash-inner">
-      <div class="splash-stamp">
-        <img src="/mark.svg" width="74" height="74" alt="">
-      </div>
-      <div class="splash-title">TWIGGY <span>GENIE</span></div>
-      <div class="splash-sub">✦ The Kitchen Book · Holiday 2026 → 27</div>
-    </div>
-    <button type="button" class="splash-skip" tabindex="-1">Skip</button>
+  <div id="opening" aria-hidden="true">
+    <div class="intro-art"><img src="/mark.svg" width="116" height="116" alt=""><div class="starburst"></div></div>
+    <strong>Twiggy <em>Genie</em></strong>
+    <span>✧ &nbsp; Made for the holidays &nbsp; ✧</span>
   </div>
+  <div id="theme-wipe" aria-hidden="true"></div>
 
   <p id="notice" role="alert"></p>
   <p id="loading" role="status" class="visually-hidden"></p>
-
   <main>
-    <!-- Welcome / Sign In Screen (Editorial Oxblood & Cream Split!) -->
     <section id="welcome" hidden>
-      <div class="welcome-top">
-        <div class="brand">
-          <img src="/mark.svg" width="38" height="38" alt="">
-          <span>TWIGGY <em>GENIE</em></span>
-        </div>
-        <div class="welcome-top-right">
-          <span id="sandbox">✦ Holiday Edition · 2026 → 27</span>
-          <button type="button" id="theme-toggle-welcome" class="mast-ico" aria-label="Switch color theme" title="Switch Oxblood / Cream mode">☾</button>
+      <div class="scene">
+        <header class="landing-bar frame">
+          <div class="brand"><img src="/mark.svg" width="46" height="46" alt=""> <span>Twiggy <em>Genie</em></span></div>
+          <div class="links"><a href="#cuisines">Explore cuisines</a><button id="guide">How it works</button></div>
+          <div class="links actions">
+            <button id="theme-toggle-welcome" aria-label="Switch theme">☾</button>
+            <button id="signin">Sign in</button><button id="join">Get started ↗</button>
+          </div>
+        </header>
+        <div class="spotlight frame">
+          <div class="stage">
+            <img id="cover" fetchpriority="high" src="/art/feast.jpg" alt="Paneer biryani with fresh mint">
+            <div class="sparks" aria-hidden="true"></div>
+          </div>
+          <div class="pitch">
+            <div class="overline"><span aria-hidden="true">✦</span> AI-powered food delivery</div>
+            <h1>Your cravings,<br><em>granted.</em></h1>
+            <p>Tell Genie what you’re in the mood for. Find food that fits your taste, diet and budget in one conversation.</p>
+            <div class="launch"><button id="demo" aria-describedby="demo-info">Try instant demo <span>→</span></button><button id="tour"><span aria-hidden="true">▷</span>How it works</button></div>
+            <div class="facts"><b>120</b> kitchens <i></i> <b>3,000</b> dishes <i></i> <b>6</b> cities</div>
+          </div>
+          <div class="slides">
+            <button id="prev" aria-label="Previous dish">←</button>
+            <div aria-live="polite"><small id="slide-num">01 / 04</small><strong id="caption">Paneer Biryani</strong></div>
+            <button id="next" aria-label="Next dish">→</button>
+          </div>
         </div>
       </div>
-
-      <div class="welcome-spread">
-        <div class="welcome-oxblood">
-          <span class="eyebrow-gold">THE KITCHEN BOOK · MCP VERIFIED</span>
-          <h1>GOOD FOOD,<br><em>VERIFIED</em><br>EVERY BITE.</h1>
-          <p>Explore 120 open kitchens and 3,000 dishes with ingredient callouts, an interactive table platter, and live safety guardrails before every order.</p>
-          <div class="welcome-dish-row" aria-hidden="true">
-            <div class="w-dish"><img src="/art/mysore-masala-dosa.jpg" alt="" width="68" height="68"><span>Masala Dosa</span></div>
-            <div class="w-dish"><img src="/art/hyderabadi-biryani.jpg" alt="" width="68" height="68"><span>Dum Biryani</span></div>
-            <div class="w-dish"><img src="/art/butter-chicken.jpg" alt="" width="68" height="68"><span>Butter Chicken</span></div>
-          </div>
-          <div class="welcome-pills">
-            <span>✓ Listed Allergen Guard</span>
-            <span>✓ Budget Hard Cap</span>
-            <span>✓ Voice &amp; Hinglish</span>
-          </div>
-        </div>
-
-        <div class="welcome-parchment">
-          <h2 id="auth-title">Sign in</h2>
-          <p id="auth-note">Open your table and pick up where you left off.</p>
+      <section id="cuisines" class="frame">
+        <div class="between"><h2>What’s on your mind?</h2><div class="rail-buttons"><button id="back" aria-label="Previous cuisines">←</button><button id="forward" aria-label="More cuisines">→</button></div></div>
+        <div id="tastes"></div>
+      </section>
+      <dialog id="auth" aria-labelledby="auth-title">
+        <button class="dismiss" aria-label="Close">×</button>
+        <h2 id="auth-title">Sign in</h2>
+          <p id="auth-note">Pick up where you left off.</p>
           <form id="credentials" method="post">
             <label>Email<input name="email" type="email" maxlength="254" autocomplete="email" required placeholder="you@example.com"></label>
             <label>Password<input name="password" type="password" minlength="10" maxlength="128" autocomplete="current-password" required placeholder="At least 10 characters"></label>
@@ -66,27 +67,30 @@
             <button id="login" class="btn-gold">Sign in →</button>
           </form>
           <button class="link" id="switch">New here? Create an account</button>
-          <div class="divider">or</div>
-          <button id="demo" class="btn-crimson">Try instant demo ↗</button>
-          <p class="small auth-hint">Fresh Bengaluru account · Vegetarian · ₹1,000 cap. Demo resets when you sign out.</p>
-        </div>
-      </div>
 
-      <div class="marquee-wrap tilt-up" aria-hidden="true">
-        <div class="marquee-track">
-          <span>✦ HOLIDAY 2026 → 27</span><span>•</span><span>120 VERIFIED KITCHENS</span><span>•</span><span>3,000 DISHES WITH INGREDIENTS</span><span>•</span><span>ALLERGY &amp; BUDGET GUARD</span><span>•</span><span>VOICE &amp; HINGLISH CONCIERGE</span><span>•</span>
-          <span>✦ HOLIDAY 2026 → 27</span><span>•</span><span>120 VERIFIED KITCHENS</span><span>•</span><span>3,000 DISHES WITH INGREDIENTS</span><span>•</span><span>ALLERGY &amp; BUDGET GUARD</span><span>•</span><span>VOICE &amp; HINGLISH CONCIERGE</span><span>•</span>
-        </div>
-      </div>
+        <p role="alert" id="auth-error"></p>
+      </dialog>
+      <dialog id="how" aria-labelledby="how-title">
+        <button class="dismiss" aria-label="Close">×</button>
+        <h2 id="how-title">Meet Genie</h2>
+        <ol><li>Choose your city, diet, allergens and spending limit.</li><li>Browse kitchens or tell Genie what you want by voice or text. Try “Something spicy under 300”.</li><li>Review the price and delivery estimate. Confirm to start a simulated delivery.</li></ol>
+        <p class="small" id="demo-info">The instant demo creates a temporary vegetarian profile in Bengaluru with a ₹1,000 limit. No real orders or payments.</p>
+        <button class="btn-gold" id="launch-demo">Try instant demo →</button>
+      </dialog>
+      <dialog id="taste-preview" aria-labelledby="taste-title">
+        <button class="dismiss" aria-label="Close">×</button>
+        <img alt="" id="taste-photo"><h2 id="taste-title"></h2><p id="taste-note"></p>
+        <p class="small">Try the Bengaluru demo with a vegetarian profile and ₹1,000 limit. Availability depends on open kitchens and your diet.</p>
+        <button class="btn-gold" id="taste-demo">Explore in demo →</button>
+      </dialog>
     </section>
-
     <!-- Main Editorial App Shell -->
     <div id="desk" hidden>
       <!-- Top Editorial Masthead -->
       <header class="masthead">
         <button type="button" class="brand" data-page="dashboard" aria-label="Twiggy Genie Home">
           <img src="/mark.svg" width="36" height="36" alt="">
-          <span>TWIGGY <em>GENIE</em></span>
+          <span>Twiggy <em>Genie</em></span>
         </button>
 
         <nav class="mast-nav" aria-label="Main" hidden>
@@ -96,11 +100,7 @@
           </button>
           <button data-page="explore">
             <svg class="m-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h8a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2z"/><path d="M22 4h-8a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h9z"/></svg>
-            <span>Menu Book</span>
-          </button>
-          <button data-page="chat">
-            <svg class="m-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Z"/><path d="M19 10v1a7 7 0 0 1-14 0v-1"/><line x1="12" y1="18" x2="12" y2="21"/></svg>
-            <span>Ask Genie</span>
+            <span>Explore</span>
           </button>
           <button data-page="orders">
             <svg class="m-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"/><line x1="8" y1="8" x2="16" y2="8"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="8" y1="16" x2="12" y2="16"/></svg>
@@ -108,16 +108,16 @@
           </button>
           <button data-page="basket" id="cart-tab">
             <svg class="m-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h3l2.4 11.4a2 2 0 0 0 2 1.6h8.2a2 2 0 0 0 2-1.5L21 7H6"/></svg>
-            <span id="cart-tab-label">Table</span>
+            <span id="cart-tab-label">Cart</span>
           </button>
         </nav>
 
         <div class="mast-right">
           <button type="button" id="cart-drawer-btn" class="btn-gold-sm mast-table-btn" aria-controls="basket" aria-expanded="false">
             <span aria-hidden="true">◉</span>
-            <span id="mast-table-label">Table · 0</span>
+            <span id="mast-table-label">Cart · 0</span>
           </button>
-          <button type="button" id="theme-toggle" class="mast-ico" aria-pressed="false" aria-label="Switch theme" title="Cream / Midnight Oxblood">
+          <button type="button" id="theme-toggle" class="mast-ico" aria-pressed="false" aria-label="Switch theme" title="Switch theme">
             <span id="theme-icon" aria-hidden="true">☾</span>
           </button>
           <button id="account" hidden class="mast-profile">Profile</button>
@@ -127,6 +127,11 @@
         </div>
       </header>
 
+      <button id="ask-genie" data-page="chat" aria-controls="chat" aria-expanded="false" aria-label="Ask Genie">
+        <svg width="26" height="26" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M13 3Q14 15 26 16Q14 17 13 29Q12 17 0 16Q12 15 13 3M25 0Q26 6 32 7Q26 8 25 14Q24 8 18 7Q24 6 25 0"/></svg>
+        <span>Ask Genie</span>
+      </button>
+      <div id="chat-shade" hidden></div>
       <!-- Workspace Grid: Editorial Canvas + Persistent Receipt Rail -->
       <div class="desk-body">
         <div id="workspace">
@@ -134,49 +139,78 @@
           <!-- ========== VIEW 1: EDITORIAL DASHBOARD ========== -->
           <section id="dashboard" aria-label="Home">
             <!-- Curved Editorial Hero Split w/ Floating Ingredient Callouts -->
-            <div class="hero-editorial">
+            <div class="hero-editorial" role="region" aria-label="Featured dishes" hidden>
               <div class="hero-left">
                 <span class="eyebrow-gold" id="hero-eyebrow">TWIGGY GENIE · BENGALURU</span>
                 <h1 id="hero-title">MYSORE<br><em>MASALA DOSA</em></h1>
-                <p id="hero-desc" class="hero-sub">Crisp, fermented, spiced and verified safe for your diet &amp; budget. Tap to inspect ingredients or add straight to your table.</p>
+                <p id="hero-desc" class="hero-sub">Loading the menu…</p>
                 <div class="hero-ctas">
-                  <button type="button" class="btn-gold" id="hero-add">ADD TO TABLE</button>
+                  <button type="button" class="btn-gold" id="hero-add">Add to cart</button>
                   <button type="button" class="btn-ghost-cream" id="hero-inspect">Ingredients</button>
                 </div>
                 <div class="hero-meta-strip">
                   <span id="hero-rating">★ 4.7</span>
                   <span id="hero-eta">25 min</span>
-                  <span id="hero-safety">Allergen-Free</span>
+                  <span id="hero-safety">No allergens listed</span>
+                </div>
+                <div class="dial">
+                  <button id="wheel-prev" aria-label="Previous featured dish">←</button>
+                  <span id="wheel-index" aria-live="polite"></span>
+                  <button id="wheel-next" aria-label="Next featured dish">→</button>
                 </div>
               </div>
-              <div class="hero-right">
-                <div class="seal-stamp" aria-hidden="true">
-                  <span>SAFE<br>CHECK<br>2026</span>
-                </div>
-                <div id="hero-plate" class="hero-plate-stage">
-                  <div class="plate-ring" aria-hidden="true"></div>
-                  <img id="hero-dish-img" src="/art/mysore-masala-dosa.jpg" alt="Featured dish" width="290" height="290">
-                  <div id="hero-ingredients" class="ing-callouts" aria-label="Dish ingredients"></div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Tilted Crimson Marquee Ribbon #1 -->
-            <div class="marquee-wrap tilt-down" aria-hidden="true">
-              <div class="marquee-track">
-                <span>✦ HOLIDAY 2026 → 27</span><span>•</span><span>FRESHLY VERIFIED MENUS</span><span>•</span><span>LIVE INGREDIENT CALLOUTS</span><span>•</span><span>ALLERGY &amp; BUDGET GUARD</span><span>•</span><span>VOICE &amp; HINGLISH CHAT</span><span>•</span>
-                <span>✦ HOLIDAY 2026 → 27</span><span>•</span><span>FRESHLY VERIFIED MENUS</span><span>•</span><span>LIVE INGREDIENT CALLOUTS</span><span>•</span><span>ALLERGY &amp; BUDGET GUARD</span><span>•</span><span>VOICE &amp; HINGLISH CHAT</span><span>•</span>
+              <div class="hero-right" id="hero-plate">
+                <div class="vinyl" aria-hidden="true"></div>
+                <div id="dish-wheel"></div>
+                <div id="hero-ingredients" class="ing-callouts" aria-label="Typical ingredients"></div>
               </div>
             </div>
-
+            <section id="feast-banner" class="reveal-on-scroll" aria-labelledby="feast-title">
+              <div class="feast-copy">
+                <span class="feast-eyebrow" id="occasion">Group dining</span>
+                <h2 id="feast-title">One table, <em>everyone invited.</em></h2>
+                <p>Find a dish for the whole group. Compare the price per person, arrival time and listed allergens.</p>
+                <button id="plan-feast" class="btn-gold">Plan a feast <span aria-hidden="true">↗</span></button>
+              </div>
+              <div id="holiday-art" aria-hidden="true">
+                <div class="firework"></div><div class="firework"></div>
+                <div class="bauble"><span>✧</span></div><div class="bauble"><span>❄</span></div>
+              </div>
+              <div id="year-clock" hidden><strong id="days-left"></strong><span id="countdown-label"></span></div>
+            </section>
+            <dialog id="feast" aria-labelledby="feast-heading">
+              <button class="dismiss" aria-label="Close feast planner">×</button>
+              <header><span class="feast-eyebrow">Group dining</span><h2 id="feast-heading">Plan a <em>feast</em></h2><p id="feast-profile"></p></header>
+              <form id="feast-form">
+                <div class="row">
+                  <label>People<input name="people" type="number" min="2" max="10" value="2" required></label>
+                  <label>Total limit (₹)<input name="limit" type="number" min="1" required></label>
+                </div>
+                <div class="row">
+                  <label>Meal<select name="meal"><option value="main">Savoury</option><option value="sweet">Dessert</option><option value="any">Any dish</option></select></label>
+                  <label>Within (min)<input name="eta" type="number" min="1" max="240" placeholder="Any time"></label>
+                </div>
+                <details><summary>Guest preferences</summary>
+                  <label>Additional diet<select name="diet"><option value="">Use my profile</option><option value="veg">Vegetarian</option><option value="jain">Jain</option><option value="eggetarian">Eggetarian</option></select></label>
+                  <fieldset><legend>Also exclude</legend><div id="guest-allergens" class="allergens"></div></fieldset>
+                </details>
+                <p class="small" id="per-head"></p>
+                <button id="find-feasts" class="btn-gold">Find group picks →</button>
+              </form>
+              <p id="feast-status" role="status"></p>
+              <div id="feast-options"></div>
+              <p class="small">One serving each. Guest filters apply to these suggestions only. Check listed ingredients with the kitchen if needed. Checkout still requires a fresh review.</p>
+            </dialog>
+            <div class="match-head" hidden><h2>Find your <em>match</em></h2><button id="compare" class="btn-oxblood-sm">Compare dishes ⇄</button></div>
+            <dialog id="matches" aria-labelledby="match-title"><button class="dismiss" aria-label="Close">×</button><h2 id="match-title">Compare dishes</h2><p class="small">See how much of your budget each option leaves. Estimates only. Open a dish to add one serving.</p><label class="portions">Servings <input type="range" min="1" max="6" value="1" id="portions"><output for="portions" id="servings">1</output></label><div id="choices"></div><div id="comparison"></div></dialog>
             <!-- Expanding Photo Accordion (Cuisines at the Table!) -->
             <div class="ed-section reveal-on-scroll">
               <div class="ed-head">
                 <div>
-                  <span class="ed-kicker">BROWSE BY CRAFT</span>
-                  <h2>DINING AT <em>THE TABLE</em></h2>
+                  <span class="ed-kicker">Discover</span>
+                  <h2>Explore <em>cuisines</em></h2>
                 </div>
-                <button type="button" class="btn-oxblood-sm" id="dash-more-cats">Full Book →</button>
+                <button type="button" class="btn-oxblood-sm" id="dash-more-cats">View all →</button>
               </div>
               <div id="cuisine-accordion" class="photo-accordion" aria-label="Cuisine showcase"></div>
             </div>
@@ -186,7 +220,7 @@
               <div class="ed-head">
                 <div>
                   <span class="ed-kicker">INTERACTIVE PLATTER BUILDER</span>
-                  <h2>SET YOUR <em>OWN TABLE</em></h2>
+                  <h2>Build your <em>platter</em></h2>
                 </div>
                 <span class="platter-note mono" id="platter-summary">0 dishes seated</span>
               </div>
@@ -205,18 +239,18 @@
                   <span class="ed-kicker">CHOOSE BY CRAVING</span>
                   <div id="craving-strip" class="craving-list"></div>
                   <div class="craving-actions">
-                    <button type="button" class="btn-gold" id="dash-ask-genie">Ask Genie by Voice / Text →</button>
+                    <button type="button" class="btn-gold" id="dash-ask-genie">Ask Genie for ideas →</button>
                   </div>
                 </div>
               </div>
             </div>
 
             <!-- Open the Book — Two-Page Interactive Menu Spread! -->
-            <div class="ed-section reveal-on-scroll">
+            <div class="ed-section book-section reveal-on-scroll" hidden>
               <div class="ed-head">
                 <div>
-                  <span class="ed-kicker">TWO-PAGE TASTING LEDGER</span>
-                  <h2>OPEN <em>THE BOOK</em></h2>
+                  <span class="ed-kicker">Picked for you</span>
+                  <h2>Dish <em>spotlight</em></h2>
                 </div>
                 <div class="book-controls">
                   <span class="mono small" id="book-counter">1 / 1</span>
@@ -243,21 +277,13 @@
                   <div class="book-stats">
                     <span id="book-spice">Spice ●●●○○</span>
                     <span id="book-rating">★ 4.5</span>
-                    <span id="book-allergen" class="safe-tag">Allergen-Free</span>
+                    <span id="book-allergen" class="safe-tag">No allergens listed</span>
                   </div>
                   <div class="book-ctas">
-                    <button type="button" class="btn-gold" id="book-add">+ Add to Table</button>
+                    <button type="button" class="btn-gold" id="book-add">+ Add to cart</button>
                     <button type="button" class="btn-oxblood-sm" id="book-inspect">Full Details</button>
                   </div>
                 </div>
-              </div>
-            </div>
-
-            <!-- Tilted Crimson Marquee Ribbon #2 -->
-            <div class="marquee-wrap tilt-up" aria-hidden="true">
-              <div class="marquee-track reverse">
-                <span>NO HIDDEN FEES</span><span>•</span><span>SERVER-VERIFIED TOTALS</span><span>•</span><span>MANDATORY CONSENT GATE</span><span>•</span><span>2-STEP YES ABOVE ₹2,000</span><span>•</span><span>CART RESCUE SWAP</span><span>•</span>
-                <span>NO HIDDEN FEES</span><span>•</span><span>SERVER-VERIFIED TOTALS</span><span>•</span><span>MANDATORY CONSENT GATE</span><span>•</span><span>2-STEP YES ABOVE ₹2,000</span><span>•</span><span>CART RESCUE SWAP</span><span>•</span>
               </div>
             </div>
 
@@ -266,13 +292,13 @@
               <div class="ed-head">
                 <div>
                   <span class="eyebrow-gold">LIVE DELIVERY DESK</span>
-                  <h2>ORDER <em>REPORTS.</em></h2>
+                  <h2>Your <em>orders</em></h2>
                 </div>
-                <button type="button" class="btn-gold-sm" id="dash-more-orders">All Reports →</button>
+                <button type="button" class="btn-gold-sm" id="dash-more-orders">All orders →</button>
               </div>
               <div id="dash-orders" class="desk-orders-list" aria-live="polite"></div>
               <div class="ed-footer">
-                <span>Twiggy Genie · The Kitchen Book · Holiday Edition 2026 → 27</span>
+                <span>Twiggy Genie · Simulated delivery</span>
                 <span class="mono">MCP Verified · 120 Kitchens · 3,000 Dishes</span>
               </div>
             </div>
@@ -282,8 +308,8 @@
           <section id="explore" hidden aria-label="Menu Book">
             <div class="ed-head">
               <div>
-                <span class="ed-kicker">ALL OPEN KITCHENS</span>
-                <h1>THE <em>MENU BOOK</em></h1>
+                <span class="ed-kicker">Discover nearby</span>
+                <h1>Explore <em>kitchens</em></h1>
                 <p class="small" id="scope"></p>
               </div>
             </div>
@@ -307,7 +333,7 @@
                 </div>
                 <label class="check"><input type="checkbox" name="veg"> Vegetarian only</label>
               </details>
-              <button class="btn-gold">Search Menu Book</button>
+              <button class="btn-gold">Search kitchens</button>
             </form>
 
             <div id="explore-chips" class="choices" aria-label="Quick filters">
@@ -321,8 +347,8 @@
           </section>
 
           <!-- ========== VIEW 3: ASK GENIE (VOICE & CHAT CONCIERGE) ========== -->
-          <section id="chat" hidden aria-label="Ask Genie">
-            <div class="chat-top">
+          <section id="chat" role="dialog" aria-modal="true" hidden aria-label="Ask Genie">
+            <div class="chat-top"><button id="minimize" type="button" aria-label="Minimize Genie">−</button>
               <div class="genie-orb-bar">
                 <div id="assistant-orb" class="assistant-orb" aria-hidden="true">
                   <span class="orb-ring"></span>
@@ -346,7 +372,7 @@
               <div id="intro">
                 <div class="kitchen-hero">
                   <div>
-                    <span class="eyebrow-gold">SMART KITCHEN CONCIERGE</span>
+                    <span class="eyebrow-gold">Ask Genie</span>
                     <h1>What sounds <em>delicious?</em></h1>
                     <p>Ask by text or voice — try “ek dosa bina peanut”, “make it cheaper”, or “my usual”. Every checkout waits for your yes.</p>
                   </div>
@@ -369,6 +395,7 @@
               <button type="button" id="voice-stop" class="chip-pill">Stop</button>
             </div>
 
+            <div id="voice-review" hidden><strong>Check what Genie heard</strong><p>Edit the message below, then tap Send. Check quantities and allergies.</p><div id="heard-options"></div><button id="discard-speech" type="button">Discard</button></div>
             <form id="composer">
               <label for="message" class="visually-hidden">Message Genie</label>
               <input id="message" autocomplete="off" placeholder="Ask Genie… e.g. “ek dosa bina peanut”, “make it cheaper”, “my usual”" maxlength="500" required>
@@ -386,8 +413,8 @@
           <section id="orders" hidden aria-label="Orders and safety log">
             <div class="ed-head">
               <div>
-                <span class="ed-kicker">LIVE STATUS &amp; AUDIT LEDGER</span>
-                <h1>ORDER <em>REPORTS</em></h1>
+                <span class="ed-kicker">Delivery tracker</span>
+                <h1>Your <em>orders</em></h1>
                 <p class="small" id="updates" role="status">Checking simulated deliveries…</p>
               </div>
               <button id="refresh" class="btn-oxblood-sm">↻ Refresh</button>
@@ -410,10 +437,10 @@
 
         <!-- Slide-Over Luxury Receipt Ticket Drawer -->
         <div id="basket-backdrop" class="basket-backdrop" hidden></div>
-        <aside id="basket" aria-label="Your table receipt">
+        <aside id="basket" role="dialog" aria-modal="true" aria-label="Your cart">
           <div class="ticket-shell">
             <div class="ticket-head">
-              <span class="eyebrow-gold">YOUR RECEIPT</span>
+              <span class="eyebrow-gold">Your cart</span>
               <div class="ticket-head-right">
                 <span class="mono ticket-count" id="count">0 items</span>
                 <button type="button" id="basket-close" class="ticket-x" aria-label="Close receipt">×</button>
@@ -462,6 +489,12 @@
               <div class="between grand-total"><span>TOTAL</span><strong id="grand-total">₹0</strong></div>
             </div>
 
+            <details id="split" hidden>
+              <summary>Split the bill <span id="share-short"></span></summary>
+              <label>People <input id="split-size" type="range" min="2" max="10" value="2"><output for="split-size" id="split-count">2</output></label>
+              <div id="split-result" aria-live="polite"></div>
+              <p>Estimate only. No payments collected.</p>
+            </details>
             <button id="preview" class="btn-gold confirm-btn" disabled>Review Order →</button>
             <p class="ticket-note">Confirm with “yes” in Genie before placing.</p>
           </div>
@@ -488,14 +521,14 @@
         <ul id="dish-modal-ings" class="ing-chips"></ul>
         <p class="small">Typical recipe ingredients for browsing. Server enforces listed allergens &amp; diet on every order.</p>
         <div id="dish-modal-safety" class="safety-banner"></div>
-        <button type="button" id="dish-modal-add" class="btn-gold">+ Add to Table</button>
+        <button type="button" id="dish-modal-add" class="btn-gold">+ Add to cart</button>
       </div>
     </div>
   </dialog>
 
   <!-- Profile Modal -->
   <dialog id="profile-modal" aria-labelledby="profile-title">
-    <div class="between"><h2 id="profile-title">Delivery profile</h2><button id="close" class="btn-oxblood-sm">Close</button></div>
+    <div class="between"><h2 id="profile-title">Delivery <em>profile</em></h2><button id="close" class="btn-oxblood-sm">Close</button></div>
     <form id="settings" method="post">
       <div id="profile-fields"></div>
       <p role="alert" id="settings-error"></p>

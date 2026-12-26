@@ -1,0 +1,89 @@
+#feast-banner {
+  position:relative; isolation:isolate; overflow:hidden; margin-top:26px; padding:clamp(26px,3.2vw,48px);
+  border-radius:26px; background:linear-gradient(90deg,#131413 38%,#13141333 90%),url('/art/veg-thali.jpg') right center/60% auto no-repeat,#131413;
+  color:#fff8e8;
+}
+#feast-banner.festive {background:radial-gradient(ellipse at 78% 20%,#2b6251,transparent 55%),linear-gradient(120deg,#081d19,#13372b)}
+#feast-banner.festive::after {
+  content:"";position:absolute;inset:0;z-index:-1;opacity:.4;mask-image:linear-gradient(90deg,transparent 35%,black);
+  background-image:radial-gradient(#ffe9b3 1px,transparent 1.8px),radial-gradient(#ffe9b3 1px,transparent 1.6px);
+  background-position:0 0,32px 22px;background-size:92px 80px,73px 114px;
+  animation:snow-drift 28s linear infinite;
+}
+@keyframes snow-drift {to{background-position:92px 160px,105px 250px}}
+.feast-copy {max-width:58%}
+.feast-eyebrow {display:block;color:#ffd99a;text-transform:uppercase;font-size:11px;letter-spacing:.16em;font-weight:700}
+#feast-heading,#feast-title {color:#fffaf1;font-size:clamp(31px,3vw,48px);margin:8px 0 12px;line-height:1.13}
+#feast-title em,#feast-heading em {font:italic 700 1em/1.15 var(--font-serif);color:#ffd591}
+.feast-copy p {max-width:460px;line-height:1.65;color:#f7f3e5cc;margin-bottom:20px}
+#plan-feast {background:#ffe1aa;min-height:46px;font-size:14px;gap:18px}
+#plan-feast:hover {background:#fff4d9;transform:translateY(-3px)}
+#holiday-art {display:none;position:absolute;inset:0;pointer-events:none;z-index:-1}
+.festive #holiday-art {display:block}
+.bauble {position:absolute;right:8%;top:0;height:46%;width:clamp(64px,8vw,118px);transform-origin:top;animation:sway 5s ease-in-out infinite alternate}
+.bauble:last-child {right:21%;height:66%;width:clamp(84px,10vw,148px);animation-delay:-3s}
+.bauble::before {content:"";position:absolute;left:50%;top:0;height:100%;width:1px;background:#ffdc98}
+.bauble span {display:grid;place-items:center;position:absolute;width:100%;aspect-ratio:1;top:100%;translate:0 -50%;border-radius:50%;font-size:clamp(32px,4vw,60px);color:#fff6c2;background:radial-gradient(circle at 30% 20%,#ffbd93,#ca3932 32%,#630f16 78%);box-shadow:inset 1px 1px 2px #ffdc9988,inset -4px -6px 12px #ffc77850,0 16px 36px #0005}
+.bauble:last-child span {background:radial-gradient(circle at 30% 20%,#fff1c9,#dba147 38%,#8f4619 83%)}
+.bauble span::before {content:"";position:absolute;height:10%;width:18%;top:-8%;background:linear-gradient(90deg,#bc7c32,#ffefbe,#c99649);border-radius:3px}
+@keyframes sway {from{rotate:-6deg}to{rotate:6deg}}
+.firework {position:absolute;left:64%;top:34%;width:1px;height:1px}
+.firework:nth-child(2) {left:95%;top:73%}
+.firework i {position:absolute;width:2px;height:55px;transform-origin:top;background:linear-gradient(transparent 60%,#ffda92);animation:flare 4s var(--ease) infinite}
+.firework:nth-child(2) i {animation-delay:-2s}
+@keyframes flare {0%{scale:0;opacity:0}12%{opacity:1}58%,100%{scale:1.35;opacity:0}}
+#year-clock {position:absolute;right:34%;bottom:12%;text-align:center;display:grid;line-height:1.2;gap:4px;color:#fff2c9}
+#days-left {font-size:26px;letter-spacing:-.05em}
+#countdown-label {font-size:12px}
+#feast {width:min(560px,96%);padding:24px;max-height:94dvh}
+#feast header {margin:-24px -24px 18px;padding:26px 56px 22px 24px;background:linear-gradient(110deg,#0a211d,#24503f);color:white}
+#feast-heading {font-size:34px}
+#feast-profile {font-size:13px;overflow-wrap:anywhere}
+#feast-form {display:grid;gap:14px}
+#feast-form summary {font-weight:700}
+#feast-form details[open] summary {margin-bottom:10px}
+#feast-form fieldset {margin-top:12px}
+#feast-form input:not([type=checkbox]),#feast-form select {min-width:0;width:100%;height:45px}
+#feast-form label {min-width:0}
+#feast-status:not(:empty) {font-size:13px;line-height:1.6;margin-top:16px;padding:12px 16px;background:var(--parchment-2);border-radius:14px}
+#feast-options {display:grid;gap:12px;margin:16px 0}
+.feast-pick {border:1px solid var(--line);border-radius:20px;overflow:hidden;display:grid;grid-template-columns:30% 1fr;animation:unfold .48s var(--ease) backwards}
+.feast-pick:nth-child(2) {animation-delay:.09s}
+.feast-pick:nth-child(3) {animation-delay:.18s}
+.feast-pick img {width:100%;height:100%;object-fit:cover}
+.feast-info {padding:16px;display:grid;gap:6px;font-size:14px;overflow-wrap:anywhere}
+.feast-info strong {font-size:17px}
+.feast-info small {color:var(--muted)}
+.feast-info button {margin-top:6px;min-height:40px}
+#split {padding:14px;margin:0 0 16px;border-radius:16px;background:#ffffff0e;border:1px solid #ffffff1f;font-size:13px}
+#split summary,#split label {color:#fff6e9}
+#share-short {float:right;color:#ffa876;font-size:12px}
+#split label {display:flex;align-items:center;gap:10px;margin-top:10px}
+#split input {flex:1;min-width:0;padding:0;accent-color:#ff854a}
+#split p {font-size:11px;color:#f8f0e6aa;margin-top:8px}
+@media(max-width:820px){
+  #feast-banner {background-size:100%,cover}
+  #feast-banner.festive {padding:24px 20px}
+  .feast-copy {max-width:100%}
+  .feast-copy p {font-size:13px;max-width:94%}
+  .feast-eyebrow {font-size:9px;letter-spacing:.1em}
+  #feast-title {max-width:76%;font-size:28px}
+  #feast-title em {display:block}
+  .bauble {right:5%;width:32px;height:14%}
+  .bauble:last-child {right:13%;width:42px;height:28%}
+  .bauble span {font-size:20px}
+  .firework {left:92%;top:42%}
+  .firework:nth-child(2) {display:none}
+  #year-clock {bottom:26px;right:9%}
+  #days-left {font-size:20px}
+  #feast {padding:18px}
+  #feast header {margin:-18px -18px 18px;padding:22px 50px 20px 18px}
+  .feast-pick {grid-template-columns:23% 1fr}
+  .feast-info {padding:12px}
+  .feast-info strong {font-size:15px}
+}
+@media(prefers-reduced-motion:reduce){#holiday-art i{display:none}}
+
+#voice-review {padding:10px 14px;background:var(--parchment-2);border-radius:16px;font-size:12px;max-height:24dvh;overflow:auto;margin:8px 0}
+#voice-review p {color:var(--muted);margin:4px 0}
+#voice-review button {color:var(--ink);padding:8px 10px;margin:3px;border:1px solid var(--line-strong);border-radius:16px;background:var(--parchment)}

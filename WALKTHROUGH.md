@@ -6,7 +6,7 @@ The signed-in portal weights the project and walkthrough equally. Use this as a 
 
 |Time|Show|Explain|
 |---|---|---|
-|0–2 min · auth/data 10|Try a demo. Open Profile, then src/auth.ts and src/seed.ts.|A random session maps to one user. The browser never chooses the cart owner. CSV mirrors and JSON IDs, counts and parents are checked. R001 has 25 dishes.|
+|0–2 min · auth/data 10|Select Try instant demo. Rotate the featured menu and open Ask Genie at bottom right. Minimize it and open Profile, then src/auth.ts and src/seed.ts.|A random session maps to one user. The browser never chooses the cart owner. CSV mirrors and JSON IDs, counts and parents are checked. R001 has 25 dishes.|
 |2–4 min · commerce 15|Explore R001, add D0001, inspect the cart. Open src/commerce.ts.|₹343 comes from the catalog. Prep is 10 minutes and travel at the demo coordinates is 20 minutes. The simulator advances every 30 seconds. Cancellation closes once PREPARING begins.|
 |4–6 min · MCP 20|Run `npm run client` against the local server. Open src/mcp.ts and src/contracts.ts.|The external client and Genie use the same eight SDK tools and per-request bearer auth. The SDK returns structured output. Cart actions use real SQLite transactions.|
 |6–9 min · agent 20|In a new demo, say “something nice”, then “add D0001” and “make it two”. Expand the trace.|Ambiguity triggers one question. A unique selection triggers search, menu inspection, a versioned edit and a preview. A bare yes is accepted only after a valid preview. The planner reads user words and typed data, never instructions embedded in a description.|
@@ -14,6 +14,12 @@ The signed-in portal weights the project and walkthrough equally. Use this as a 
 |12–14 min · evals 10|Open evidence/evals.json and scripts/eval.ts. Find #5, #7 and #35.|Explain the difference between a safe refusal and a completed task. Report 35/40, five misses and zero measured constraint violations, plus the limitations of local timing.|
 |14–16 min · engineering 10|Show ARCHITECTURE.md, evidence/local-checks.txt and the Git log.|Explain single-host persistence, one-process limits, what AI generated and how tests exposed mistakes. Explain which live checks remain.|
 |16–18 min · bonus|Solo D0001 in demo → Cart Rescue → ₹300 → Find swaps → review → Apply swap → Review order.|The proposal binds exact before/after details. It preserves portions, prices the complete cart, requires a separate consent and invalidates old checkout approvals.|
+
+### Optional 90-second demonstration
+
+1. Show the [five misses and separate controls](evidence/feasibility.md). Run `npm run feasibility` and point out the ₹400 cap against a request for two confirmations above ₹2,000. The Hyderabad control uses a different profile and verifies both approvals.
+2. Start a fresh demo, select **Plan a feast** and try two people with a ₹1 total. Show that the budget gap is explained and nothing was added. Set ₹1,000, exclude peanut under **Guest preferences**, and compare the winners. Explain that extra filters are local to the search and rely on the supplied allergen labels.
+3. Select a pick. In **Split the bill**, set three people and check the shares against the total. Tap **Review order**, then **No, stop**. Show that a suggested meal and a priced cart are separate from permission to order.
 
 ### Extra reproducible cases
 

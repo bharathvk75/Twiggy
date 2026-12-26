@@ -1,7 +1,7 @@
 export const $ = selector => document.querySelector(selector)
 export const money = value => '₹' + value.toLocaleString('en-IN')
 export const allergenName = value => value.replaceAll('_', ' ')
-const allergenList = ['peanut', 'tree_nut', 'dairy', 'soy', 'gluten', 'egg', 'shellfish']
+export const allergenList = ['peanut', 'tree_nut', 'dairy', 'soy', 'gluten', 'egg', 'shellfish']
 
 // All user, catalogue and agent strings are plain text, never HTML.
 export function node(name, text, className) {

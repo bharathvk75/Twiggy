@@ -4,7 +4,7 @@ This file tracks all features built **beyond the core mandatory contract** (M1â€
 
 ---
 
-## Implemented & Verified
+## Implemented features and verification limits
 
 ### 1. Cart Rescue (UI Panel + Conversational Chat)
 - **What it does:** Explains why a cart cannot meet budget, ETA, diet, allergen, or availability limits and suggests up to 3 safe single-line replacements from open restaurants in the user's city. Preserves unchanged lines and portion counts.
@@ -25,9 +25,9 @@ This file tracks all features built **beyond the core mandatory contract** (M1â€
 - **Tests:** `tests/http.test.ts` + verified live in browser (`"ek dosa bina moongfali"`).
 
 ### 4. Voice Ordering (Speech In & Out)
-- **What it does:** Adds **Mic** (Web Speech API `en-IN` voice input) and **Voice** toggle (`speechSynthesis` spoken replies) right in the chat composer, with graceful fallbacks in unsupported browsers.
+- **Voice input** uses browser recognition with a downloadable English speech model fallback. Voice requests enable spoken responses where synthesis is available. Typed requests turn them off.
 - **Where:** `public/index.html`, `public/app.js`, `public/app.css`, `Permissions-Policy: microphone=(self)` in `src/server.ts`.
-- **Safety:** Spoken text simply populates the user input and follows the exact same MCP preview + explicit confirmation path.
+- **Consent** requires an explicit action for every transcript, including a recognized yes. Closing the panel stops capture. Chrome tests use a synthetic microphone and injected recognition results. Physical microphone accuracy and model download remain unverified.
 
 ### 5. Time-of-Day IST Meal Suggestions
 - **What it does:** Returns context-aware prompt chips based on current `Asia/Kolkata` hour (`morning`, `lunch`, `evening`, `dinner`).
@@ -44,6 +44,9 @@ This file tracks all features built **beyond the core mandatory contract** (M1â€
 - `"reset budget"` / `"clear limits"` clears temporary chat budget/ETA caps without relaxing saved profile `budget`, `diet`, or `allergens`.
 
 ---
+
+### 8. Group dining and bill splitting
+Home â†’ Plan a feast compares current menus for up to ten people. Split the bill distributes every rupee. Guest preferences apply only to the planner. See [local verification](AUDIT.md).
 
 ## Strong Next Ideas (Not Yet Implemented)
 
