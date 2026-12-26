@@ -1,5 +1,6 @@
 import { $, node, button, group, money, allergenName, mountFields, profileInput, receipt } from './ui.js'
-import { initSplash, fireConfetti, initInteractiveFx, popElement, animateNumber, syncSegThumb, flyToCart } from './fx.js'
+import { initSplash, fireConfetti, initInteractiveFx, popElement, animateNumber, flyToTable } from './fx.js'
+import { CUISINES, dishPhoto, getIngredients } from './dishes-meta.js'
 
 const app = {
   profile: null,
@@ -9,32 +10,32 @@ const app = {
   confirmationId: null,
   speakReplies: false,
   celebrated: new Set(),
-  mode: 'Delivery',
-  currentPage: 'dashboard'
+  currentPage: 'dashboard',
+  bookDishes: [],
+  bookIdx: 0,
+  modalDish: null
 }
 
 initSplash()
 initInteractiveFx()
 
-// Theme Management
-const savedTheme = (() => { try { return localStorage.getItem('twiggy-theme') } catch { return null } })()
+// Theme (Default: Editorial Cream & Oxblood; toggle to Midnight Oxblood Dark)
+const savedTheme = (() => { try { return localStorage.getItem('twiggy-theme-ed') } catch { return null } })()
 function setThemeState(next) {
   document.documentElement.dataset.theme = next
-  const glyph = next === 'dark' ? '☀' : '☾'
+  const glyph = next === 'light' ? '☾' : '☀'
   const icon = $('#theme-icon')
   if (icon) icon.textContent = glyph
-  for (const id of ['theme-toggle-welcome', 'theme-toggle-mobile']) {
-    const el = $('#' + id)
-    if (el) el.textContent = glyph
-  }
+  const wb = $('#theme-toggle-welcome')
+  if (wb) wb.textContent = glyph
   const toggle = $('#theme-toggle')
-  if (toggle) toggle.setAttribute('aria-pressed', String(next === 'light'))
+  if (toggle) toggle.setAttribute('aria-pressed', String(next === 'dark'))
   const meta = document.querySelector('meta[name=theme-color]')
-  if (meta) meta.setAttribute('content', next === 'dark' ? '#0E0E10' : '#E9ECEF')
-  try { localStorage.setItem('twiggy-theme', next) } catch {}
+  if (meta) meta.setAttribute('content', next === 'light' ? '#F4ECE0' : '#140508')
+  try { localStorage.setItem('twiggy-theme-ed', next) } catch {}
 }
 function applyTheme(theme, animate = false) {
-  const next = theme === 'light' ? 'light' : 'dark'
+  const next = theme === 'dark' ? 'dark' : 'light'
   if (!animate || matchMedia('(prefers-reduced-motion: reduce)').matches) {
     setThemeState(next)
     return
@@ -46,14 +47,15 @@ function applyTheme(theme, animate = false) {
     void wipe.offsetWidth
     wipe.classList.add('is-wiping')
     setTimeout(() => setThemeState(next), 180)
-    setTimeout(() => wipe.classList.remove('is-wiping'), 490)
+    setTimeout(() => wipe.classList.remove('is-wiping'), 500)
   } else {
     setThemeState(next)
   }
 }
-applyTheme(savedTheme || 'dark', false)
+applyTheme(savedTheme || 'light', false)
 
 const modal = $('#profile-modal')
+const dishModal = $('#dish-modal')
 const messageInput = $('#message')
 const mobile = matchMedia('(max-width: 820px)')
 let events
@@ -69,87 +71,6 @@ function randomId() {
 const chatId = randomId()
 const dietNames = { veg: 'Vegetarian', jain: 'Jain', eggetarian: 'Eggetarian', nonveg: 'Non-vegetarian' }
 
-// Exact 46-dish authentic photo map matching twiggy_genie_v1/dishes.json
-const CUISINES = [
-  { name: 'All', value: '', img: '/art/veg-thali.jpg' },
-  { name: 'South Indian', value: 'South Indian', img: '/art/masala-dosa.jpg' },
-  { name: 'North Indian', value: 'North Indian', img: '/art/butter-chicken.jpg' },
-  { name: 'Biryani', value: 'Biryani', img: '/art/hyderabadi-biryani.jpg' },
-  { name: 'Chinese', value: 'Chinese', img: '/art/hakka-noodles.jpg' },
-  { name: 'Street Food', value: 'Street Food', img: '/art/pani-puri.jpg' },
-  { name: 'Healthy', value: 'Healthy', img: '/art/quinoa-salad.jpg' },
-  { name: 'Seafood', value: 'Seafood', img: '/art/prawn-curry.jpg' },
-  { name: 'Desserts', value: 'Desserts', img: '/art/gulab-jamun.jpg' }
-]
-const cuisineArt = {
-  'South Indian': '/art/masala-dosa.jpg',
-  'North Indian': '/art/butter-chicken.jpg',
-  Chinese: '/art/hakka-noodles.jpg',
-  Biryani: '/art/hyderabadi-biryani.jpg',
-  'Street Food': '/art/pani-puri.jpg',
-  Seafood: '/art/prawn-curry.jpg',
-  Healthy: '/art/quinoa-salad.jpg',
-  Desserts: '/art/gulab-jamun.jpg'
-}
-const photoCache = new Map()
-function dishPhoto(name, cuisine = '') {
-  const key = (name || '') + '|' + (cuisine || '')
-  const cached = photoCache.get(key)
-  if (cached) return cached
-  const url = resolveDishPhoto(name, cuisine)
-  if (photoCache.size > 500) photoCache.clear()
-  photoCache.set(key, url)
-  return url
-}
-function resolveDishPhoto(name, cuisine = '') {
-  const n = (name || '').toLowerCase()
-  if (n.includes('mysore masala dosa')) return '/art/mysore-masala-dosa.jpg'
-  if (n.includes('masala dosa') || n.includes('dosa')) return '/art/masala-dosa.jpg'
-  if (n.includes('idli')) return '/art/idli.jpg'
-  if (n.includes('medu vada') || (n.includes('vada') && !n.includes('pav'))) return '/art/vada.jpg'
-  if (n.includes('upma')) return '/art/rava-upma.jpg'
-  if (n.includes('aloo paratha') || n.includes('paratha')) return '/art/aloo-paratha.jpg'
-  if (n.includes('bhel puri')) return '/art/bhel-puri.jpg'
-  if (n.includes('pani puri')) return '/art/pani-puri.jpg'
-  if (n.includes('pav bhaji')) return '/art/pav-bhaji.jpg'
-  if (n.includes('vada pav')) return '/art/vada-pav.jpg'
-  if (n.includes('dabeli')) return '/art/dabeli.jpg'
-  if (n.includes('kathi roll')) return '/art/kathi-roll.jpg'
-  if (n.includes('butter chicken')) return '/art/butter-chicken.jpg'
-  if (n.includes('chettinad')) return '/art/chettinad-chicken.jpg'
-  if (n.includes('chilli paneer')) return '/art/chilli-paneer.jpg'
-  if (n.includes('brownie')) return '/art/brownie.jpg'
-  if (n.includes('chole bhature')) return '/art/chole-bhature.jpg'
-  if (n.includes('crab')) return '/art/crab-masala.jpg'
-  if (n.includes('dal makhani')) return '/art/dal-makhani.jpg'
-  if (n.includes('egg biryani')) return '/art/egg-biryani.jpg'
-  if (n.includes('mutton biryani')) return '/art/mutton-biryani.jpg'
-  if (n.includes('paneer biryani')) return '/art/paneer-biryani.jpg'
-  if (n.includes('veg dum biryani') || n.includes('veg biryani')) return '/art/veg-biryani.jpg'
-  if (n.includes('biryani')) return '/art/hyderabadi-biryani.jpg'
-  if (n.includes('fried rice')) return '/art/fried-rice.jpg'
-  if (n.includes('fish fry')) return '/art/fish-fry.jpg'
-  if (n.includes('custard')) return '/art/custard.jpg'
-  if (n.includes('grilled chicken bowl')) return '/art/grilled-chicken-bowl.jpg'
-  if (n.includes('gulab jamun')) return '/art/gulab-jamun.jpg'
-  if (n.includes('rasmalai')) return '/art/rasmalai.jpg'
-  if (n.includes('chikki')) return '/art/peanut-chikki.jpg'
-  if (n.includes('jeera rice')) return '/art/jeera-rice.jpg'
-  if (n.includes('lemon rice')) return '/art/lemon-rice.jpg'
-  if (n.includes('kadai paneer')) return '/art/kadai-paneer.jpg'
-  if (n.includes('kung pao')) return '/art/kung-pao-chicken.jpg'
-  if (n.includes('khichdi')) return '/art/millet-khichdi.jpg'
-  if (n.includes('paneer butter masala')) return '/art/paneer-butter-masala.jpg'
-  if (n.includes('paneer tikka')) return '/art/paneer-tikka.jpg'
-  if (n.includes('prawn')) return '/art/prawn-curry.jpg'
-  if (n.includes('quinoa')) return '/art/quinoa-salad.jpg'
-  if (n.includes('rogan josh')) return '/art/rogan-josh.jpg'
-  if (n.includes('sprouts')) return '/art/sprouts-chaat.jpg'
-  if (n.includes('hakka') || n.includes('noodles')) return '/art/hakka-noodles.jpg'
-  if (n.includes('manchurian')) return '/art/manchurian.jpg'
-  if (n.includes('thali')) return '/art/veg-thali.jpg'
-  return cuisineArt[cuisine] || '/art/hyderabadi-biryani.jpg'
-}
 function thumb(cuisine, label = '', dishName = '') {
   const img = node('img', null, 'cover-art')
   img.src = dishPhoto(dishName || label, cuisine)
@@ -160,6 +81,10 @@ function thumb(cuisine, label = '', dishName = '') {
   img.decoding = 'async'
   img.onerror = () => { img.src = '/art/' + (cuisine || 'biryani').toLowerCase().replaceAll(' ', '-') + '.svg' }
   return img
+}
+function spiceDots(level) {
+  const n = Math.max(0, Math.min(5, Math.round(level || 0)))
+  return 'Spice ' + '●'.repeat(n) + '○'.repeat(5 - n)
 }
 
 // API & Streaming
@@ -239,31 +164,55 @@ function submit(selector, fn) {
 }
 
 bind('#notice', () => { $('#notice').textContent = '' })
-const toggleTheme = () => applyTheme(document.documentElement.dataset.theme === 'light' ? 'dark' : 'light', true)
+const toggleTheme = () => applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark', true)
 bind('#theme-toggle', toggleTheme)
 bind('#theme-toggle-welcome', toggleTheme)
-bind('#theme-toggle-mobile', toggleTheme)
 
-// Mode segmented toggle (Delivery / Dine In / Takeaway) with animated sliding thumb
-const segWrap = document.querySelector('.mode-seg')
-for (const btn of document.querySelectorAll('.mode-seg button')) {
-  btn.addEventListener('click', () => {
-    app.mode = btn.dataset.mode
-    for (const other of document.querySelectorAll('.mode-seg button')) {
-      const on = other === btn
-      other.classList.toggle('is-active', on)
-      other.setAttribute('aria-selected', String(on))
-    }
-    syncSegThumb(segWrap)
-  })
+// Dish & Ingredients Editorial Modal
+function openDishModal(dish, restaurant) {
+  if (!dish) return
+  app.modalDish = { dish, restaurant }
+  const img = $('#dish-modal-img')
+  img.src = dishPhoto(dish.name, restaurant?.cuisine || '')
+  img.alt = dish.name
+  $('#dish-modal-rest').textContent = (restaurant?.name || 'Kitchen') + ' · ' + (restaurant?.cuisine || '')
+  $('#dish-modal-price').textContent = money(dish.price)
+  $('#dish-modal-title').textContent = dish.name
+  $('#dish-modal-meta').replaceChildren(
+    node('span', dish.veg_type.toUpperCase() + (dish.jain_friendly ? ' · JAIN' : ''), 'meta-chip safe'),
+    node('span', spiceDots(dish.spice_level), 'meta-chip'),
+    node('span', (dish.eta_minutes || restaurant?.eta_minutes || 25) + ' min', 'meta-chip'),
+    node('span', '★ ' + (dish.rating || restaurant?.rating || 4.2), 'meta-chip'))
+  $('#dish-modal-ings').replaceChildren(...getIngredients(dish.name).map(i => node('li', i)))
+  const flagged = dish.allergens.filter(a => app.profile?.allergens.includes(a))
+  const banner = $('#dish-modal-safety')
+  if (flagged.length) {
+    banner.className = 'safety-banner warn'
+    banner.textContent = '⚠ Listed allergen conflict: ' + flagged.map(allergenName).join(', ')
+  } else if (dish.allergens.length) {
+    banner.className = 'safety-banner'
+    banner.textContent = '✓ Safe for your profile · Contains ' + dish.allergens.map(allergenName).join(', ')
+  } else {
+    banner.className = 'safety-banner'
+    banner.textContent = '✓ Listed allergen-free & safe for your profile'
+  }
+  dishModal.showModal()
 }
-addEventListener('resize', () => syncSegThumb(segWrap), { passive: true })
+bind('#dish-modal-close', () => dishModal.close())
+bind('#dish-modal-add', () => {
+  if (!app.modalDish) return
+  const d = app.modalDish.dish
+  const src = $('#dish-modal-img')
+  dishModal.close()
+  flyToTable(src, src.src)
+  edit({ dish_id: d.id })
+})
 
 // Auth
 function switchAuth(signup) {
   app.signup = signup
   $('#auth-title').textContent = $('#login').textContent = signup ? 'Create account' : 'Sign in'
-  $('#auth-note').textContent = signup ? 'Use at least 10 characters for your password.' : 'Pick up where you left off.'
+  $('#auth-note').textContent = signup ? 'Use at least 10 characters for your password.' : 'Open your table and pick up where you left off.'
   $('#switch').textContent = signup ? 'Have an account? Sign in' : 'New here? Create an account'
   $('#credentials').elements.password.autocomplete = signup ? 'new-password' : 'current-password'
   $('#signup-fields').replaceChildren()
@@ -272,12 +221,14 @@ function switchAuth(signup) {
 function signOut() {
   events?.close()
   modal.close()
+  dishModal.close()
   clearConfirmation()
   resetRescue()
   app.profile = app.cart = null
+  app.bookDishes = []
   $('#desk').hidden = $('nav').hidden = $('#account').hidden = true
   $('#welcome').hidden = false
-  for (const id of ['messages', 'cart', 'history', 'results', 'preferences', 'profile-fields', 'prompts', 'dash-popular', 'dash-orders', 'orders-kpis']) {
+  for (const id of ['messages', 'cart', 'history', 'results', 'preferences', 'profile-fields', 'prompts', 'dash-orders', 'orders-kpis', 'craving-strip', 'platter-seats']) {
     const el = $('#' + id)
     if (el) el.replaceChildren()
   }
@@ -286,21 +237,47 @@ function signOut() {
   switchAuth(false)
 }
 function renderAddressBox(profile) {
-  const host = $('#preferences')
-  const pin = document.createElement('span')
-  pin.className = 'pref-line'
-  pin.textContent = '📍 ' + profile.address + ', ' + profile.city
-  const etaLine = document.createElement('span')
-  etaLine.className = 'pref-line'
   const lead = app.cart?.eta_minutes ? app.cart.eta_minutes + ' min est.' : 'Ready to order'
   const tail = profile.allergens.length ? 'Avoid ' + profile.allergens.map(allergenName).join(', ') : dietNames[profile.diet]
-  etaLine.textContent = '⏱ ' + lead + ' · ' + tail
-  host.replaceChildren(pin, etaLine)
+  $('#preferences').replaceChildren(
+    node('span', '📍 ' + profile.address + ', ' + profile.city),
+    node('span', '⏱ ' + lead + ' · ' + tail))
   const chip = $('#budget-chip')
   if (chip) chip.textContent = money(profile.budget) + ' MAX'
 }
-function renderCuisineStrip(hostId, onSelect) {
-  const host = $('#' + hostId)
+
+// Expanding Photo Accordion (Cuisines at the Table)
+function renderAccordion() {
+  const host = $('#cuisine-accordion')
+  if (!host) return
+  const list = CUISINES.slice(1)
+  host.replaceChildren(...list.map((c, idx) => {
+    const btn = document.createElement('button')
+    btn.type = 'button'
+    btn.className = 'acc-slice' + (idx === 0 ? ' is-open' : '')
+    const img = document.createElement('img')
+    img.src = c.img
+    img.alt = c.name
+    img.decoding = 'async'
+    const cta = node('span', 'Explore →', 'acc-cta')
+    const meta = group('acc-meta', node('strong', c.name), node('span', c.tagline), cta)
+    btn.append(img, meta)
+    const open = () => {
+      for (const other of host.children) other.classList.toggle('is-open', other === btn)
+    }
+    btn.addEventListener('pointerenter', () => { if (!mobile.matches) open() })
+    btn.addEventListener('click', () => {
+      if (!btn.classList.contains('is-open') && mobile.matches) { open(); return }
+      $('#search').elements.cuisine.value = c.value
+      selectCuisineBubble(c.value)
+      navigate('explore')
+    })
+    return btn
+  }))
+}
+
+function renderCuisineStrip() {
+  const host = $('#cuisine-bubbles')
   if (!host) return
   host.replaceChildren(...CUISINES.map((c, idx) => {
     const btn = document.createElement('button')
@@ -311,11 +288,16 @@ function renderCuisineStrip(hostId, onSelect) {
     const img = document.createElement('img')
     img.src = c.img
     img.alt = ''
-    img.width = img.height = 58
+    img.width = img.height = 56
     img.loading = 'lazy'
+    img.decoding = 'async'
     ring.append(img)
     btn.append(ring, node('span', c.name))
-    btn.onclick = () => onSelect(c.value, btn)
+    btn.onclick = () => {
+      $('#search').elements.cuisine.value = c.value
+      selectCuisineBubble(c.value)
+      if (!app.busy) perform('Filtering menus…', search)
+    }
     return btn
   }))
 }
@@ -324,6 +306,99 @@ function selectCuisineBubble(cuisine) {
     btn.classList.toggle('is-active', (btn.dataset.cuisine || '') === cuisine)
   }
 }
+
+// Circular Platter Builder Visualizer (Synced Live with Server Cart!)
+function renderPlatter() {
+  const seats = $('#platter-seats')
+  const center = $('#platter-center')
+  const summary = $('#platter-summary')
+  if (!seats || !center) return
+  const items = app.cart?.items || []
+  const totalQty = items.reduce((n, l) => n + l.quantity, 0)
+  if (summary) summary.textContent = totalQty + (totalQty === 1 ? ' dish seated' : ' dishes seated')
+  center.hidden = items.length > 0
+  seats.replaceChildren()
+  if (!items.length) return
+  const radius = mobile.matches ? 86 : 96
+  items.slice(0, 6).forEach((item, i) => {
+    const angle = (Math.PI * 2 * i) / Math.min(items.length, 6) - Math.PI / 2
+    const x = Math.round(Math.cos(angle) * radius)
+    const y = Math.round(Math.sin(angle) * radius)
+    const seat = node('div', null, 'platter-seat')
+    seat.style.setProperty('--sx', items.length === 1 ? '0px' : x + 'px')
+    seat.style.setProperty('--sy', items.length === 1 ? '0px' : y + 'px')
+    seat.title = item.quantity + ' × ' + item.name
+    const img = document.createElement('img')
+    img.src = dishPhoto(item.name, '')
+    img.alt = item.name
+    seat.append(img, node('span', String(item.quantity), 'platter-qty'))
+    seats.append(seat)
+  })
+}
+
+// Hero & Two-Page Menu Book Renderer
+function renderHeroDish(entry) {
+  if (!entry) return
+  const { dish, restaurant } = entry
+  const parts = dish.name.split(' ')
+  const line1 = parts[0]
+  const rest = parts.slice(1).join(' ') || restaurant.cuisine
+  $('#hero-eyebrow').textContent = 'TWIGGY GENIE · ' + app.profile.city.toUpperCase() + ' · ' + dietNames[app.profile.diet].toUpperCase()
+  const title = $('#hero-title')
+  title.replaceChildren(document.createTextNode(line1), document.createElement('br'), node('em', rest))
+  $('#hero-desc').textContent = `Fresh from ${restaurant.name} (${restaurant.cuisine}). Listed allergens checked against your profile before every bite.`
+  $('#hero-rating').textContent = '★ ' + (dish.rating || restaurant.rating)
+  $('#hero-eta').textContent = dish.eta_minutes + ' min'
+  $('#hero-safety').textContent = dish.allergens.length ? 'Contains ' + dish.allergens.map(allergenName).join(', ') : 'Listed Allergen-Free'
+  const img = $('#hero-dish-img')
+  img.src = dishPhoto(dish.name, restaurant.cuisine)
+  img.alt = dish.name
+  const addBtn = $('#hero-add')
+  addBtn.textContent = 'ADD TO TABLE · ' + money(dish.price)
+  addBtn.onclick = () => { flyToTable(img, img.src); edit({ dish_id: dish.id }) }
+  $('#hero-inspect').onclick = () => openDishModal(dish, restaurant)
+  $('#hero-ingredients').replaceChildren(...getIngredients(dish.name).slice(0, 4).map(ing => node('span', ing, 'ing-pill')))
+}
+
+function renderBookSpread(animate = false) {
+  const list = app.bookDishes
+  if (!list.length) return
+  const entry = list[app.bookIdx % list.length]
+  const { dish, restaurant } = entry
+  const book = $('#menu-book')
+  if (animate) {
+    book.classList.remove('is-flipping')
+    void book.offsetWidth
+    book.classList.add('is-flipping')
+  }
+  $('#book-counter').textContent = (app.bookIdx + 1) + ' / ' + list.length
+  const img = $('#book-img')
+  img.src = dishPhoto(dish.name, restaurant.cuisine)
+  img.alt = dish.name
+  $('#book-diet').textContent = dish.veg_type.toUpperCase() + (dish.jain_friendly ? ' · JAIN' : '')
+  $('#book-eta').textContent = dish.eta_minutes + ' min'
+  $('#book-rest').textContent = restaurant.name + ' · ' + restaurant.cuisine
+  $('#book-price').textContent = money(dish.price)
+  $('#book-title').textContent = dish.name
+  $('#book-ing-list').replaceChildren(...getIngredients(dish.name).map(ing => node('li', ing)))
+  $('#book-spice').textContent = spiceDots(dish.spice_level)
+  $('#book-rating').textContent = '★ ' + (dish.rating || restaurant.rating)
+  const al = $('#book-allergen')
+  al.textContent = dish.allergens.length ? 'Contains ' + dish.allergens.map(allergenName).join(', ') : 'Allergen-Free'
+  al.className = dish.allergens.length ? 'warn-tag' : 'safe-tag'
+  $('#book-add').onclick = () => { flyToTable(img, img.src); edit({ dish_id: dish.id }) }
+  $('#book-inspect').onclick = () => openDishModal(dish, restaurant)
+}
+bind('#book-prev', () => {
+  if (!app.bookDishes.length) return
+  app.bookIdx = (app.bookIdx - 1 + app.bookDishes.length) % app.bookDishes.length
+  renderBookSpread(true)
+})
+bind('#book-next', () => {
+  if (!app.bookDishes.length) return
+  app.bookIdx = (app.bookIdx + 1) % app.bookDishes.length
+  renderBookSpread(true)
+})
 
 async function enter(profile) {
   app.profile = profile
@@ -334,25 +409,9 @@ async function enter(profile) {
   $('#welcome').hidden = true
   $('#scope').textContent = 'Open restaurants with matching dishes in ' + profile.city + '.'
   $('#location').textContent = 'Genie · ' + profile.city
-  $('#dash-cat-accent').textContent = '8 Cuisines'
-  $('#dash-dish-accent').textContent = dietNames[profile.diet] + ' · ≤ ' + money(profile.budget)
-  const liveCity = $('#live-city')
-  const liveMeta = $('#live-meta')
-  if (liveCity) liveCity.textContent = profile.city
-  if (liveMeta) liveMeta.textContent = dietNames[profile.diet] + ' · ≤ ' + money(profile.budget) + ' · Zero delivery fee'
   renderAddressBox(profile)
-  requestAnimationFrame(() => syncSegThumb(segWrap))
-
-  renderCuisineStrip('dash-categories', value => {
-    $('#search').elements.cuisine.value = value
-    selectCuisineBubble(value)
-    navigate('explore')
-  })
-  renderCuisineStrip('cuisine-bubbles', value => {
-    $('#search').elements.cuisine.value = value
-    selectCuisineBubble(value)
-    if (!app.busy) perform('Filtering menus…', search)
-  })
+  renderAccordion()
+  renderCuisineStrip()
 
   const defaultPrompts = ['Something spicy under 300', 'A dessert under 150', 'My usual']
   if (profile.city === 'Bengaluru') defaultPrompts.unshift('Add D0001')
@@ -385,12 +444,7 @@ bind('#demo', () => perform('Preparing your demo…', async () => {
   })
   await enter(response.profile)
 }))
-const doLogout = () => perform('Signing out…', async () => {
-  await api('/logout', {})
-  signOut()
-})
-bind('#logout', doLogout)
-bind('#rail-logout', doLogout)
+bind('#logout', () => perform('Signing out…', async () => { await api('/logout', {}); signOut() }))
 
 function editProfile() {
   if (app.busy) return
@@ -418,8 +472,8 @@ function showPage(page) {
     if (tab.dataset.page === page) tab.setAttribute('aria-current', 'page')
     else tab.removeAttribute('aria-current')
   }
-  $('#desk').classList.toggle('show-cart', page === 'basket')
-  for (const name of ['dashboard', 'chat', 'orders', 'explore']) {
+  $('.desk-body').classList.toggle('show-cart', page === 'basket')
+  for (const name of ['dashboard', 'explore', 'chat', 'orders']) {
     const el = $('#' + name)
     const active = page === name
     el.hidden = !active
@@ -442,96 +496,71 @@ function navigate(page) {
     if (page === 'basket' || page === 'chat') await loadCart()
   })
 }
-for (const tab of document.querySelectorAll('[data-page]')) {
-  tab.onclick = () => navigate(tab.dataset.page)
-}
+for (const tab of document.querySelectorAll('[data-page]')) tab.onclick = () => navigate(tab.dataset.page)
 bind('#dash-more-cats', () => navigate('explore'))
-bind('#dash-more-dishes', () => navigate('explore'))
 bind('#dash-more-orders', () => navigate('orders'))
 bind('#dash-ask-genie', () => navigate('chat'))
 mobile.onchange = () => {
-  if (!mobile.matches && $('#desk').classList.contains('show-cart')) showPage('dashboard')
+  if (!mobile.matches && $('.desk-body').classList.contains('show-cart')) showPage('dashboard')
+  renderPlatter()
 }
 
-submit('#quick-search', () => {
-  const q = $('#quick-query')?.value.trim() || ''
-  $('#search').elements.query.value = q
-  navigate('explore')
-})
-
-// Dashboard Data Loader (Live MCP Catalog + Orders!)
+// Dashboard Loader (Hero Dish + Menu Book + Craving Strip + Order Desk!)
 async function loadDashboard() {
   if (!app.profile) return
-  const popHost = $('#dash-popular')
-  if (!popHost.childElementCount) {
-    popHost.replaceChildren(...Array.from({ length: 4 }, () => group('skeleton-card')))
-  }
   try {
     const { restaurants } = await tool('search_restaurants', {})
-    popHost.replaceChildren()
-    const picked = []
-    const seenCuisines = new Set()
     const prioritized = [...restaurants].sort((a, b) => {
       const aDes = a.cuisine === 'Desserts' ? 1 : 0
       const bDes = b.cuisine === 'Desserts' ? 1 : 0
       return aDes - bDes || b.rating - a.rating
     })
-    for (const r of prioritized) {
-      if (seenCuisines.has(r.cuisine) && prioritized.length >= 4) continue
+    const collected = []
+    const seenCuisines = new Set()
+    for (const r of prioritized.slice(0, 10)) {
       try {
         const { dishes } = await tool('get_menu', { restaurant_id: r.id })
         const safe = dishes.filter(d => visible(d, r, {}))
-        if (safe.length) {
-          picked.push({ dish: safe[0], restaurant: r })
-          seenCuisines.add(r.cuisine)
+        for (const d of safe.slice(0, 2)) {
+          if (!seenCuisines.has(r.cuisine) || collected.length < 10) {
+            collected.push({ dish: d, restaurant: r })
+            seenCuisines.add(r.cuisine)
+          }
+          if (collected.length >= 10) break
         }
       } catch {}
-      if (picked.length >= 4) break
+      if (collected.length >= 10) break
     }
-    if (!picked.length) {
-      popHost.append(node('p', 'No safe dishes found for your current profile.', 'small'))
-    } else {
-      const frag = document.createDocumentFragment()
-      for (const { dish, restaurant } of picked) {
+    if (collected.length) {
+      app.bookDishes = collected
+      app.bookIdx = 0
+      renderHeroDish(collected[0])
+      renderBookSpread(false)
+
+      const strip = $('#craving-strip')
+      strip.replaceChildren(...collected.slice(0, 4).map(({ dish, restaurant }) => {
         const photoUrl = dishPhoto(dish.name, restaurant.cuisine)
         const img = document.createElement('img')
         img.src = photoUrl
         img.alt = dish.name
-        img.className = 'pop-img'
-        img.width = img.height = 80
-        img.decoding = 'async'
-        const addBtn = button('+', () => {
-          flyToCart(img, photoUrl)
-          edit({ dish_id: dish.id })
-        }, 'pop-add')
-        addBtn.setAttribute('aria-label', 'Add ' + dish.name)
-        const vegDot = node('span', null, 'diet-dot ' + dish.veg_type)
-        vegDot.setAttribute('aria-label', dish.veg_type)
-        const card = group('pop-card',
-          node('span', null, 'pop-glow'),
-          img,
-          group('pop-title-row', vegDot, node('h3', dish.name)),
-          node('span', restaurant.name, 'pop-sub'),
-          node('strong', money(dish.price), 'pop-price'),
-          group('pop-foot',
-            node('span', '★ ' + (dish.rating || restaurant.rating) + ' · ' + dish.eta_minutes + 'm', 'pop-rate'),
-            addBtn))
-        frag.append(card)
-      }
-      popHost.append(frag)
+        img.width = img.height = 46
+        img.loading = 'lazy'
+        img.style.cursor = 'pointer'
+        img.onclick = () => openDishModal(dish, restaurant)
+        const add = button('+ Add', () => { flyToTable(img, photoUrl); edit({ dish_id: dish.id }) }, 'craving-add')
+        return group('craving-row', img, group('craving-info', node('strong', dish.name), node('span', restaurant.name + ' · ' + money(dish.price))), add)
+      }))
     }
-  } catch { popHost.replaceChildren() }
+  } catch {}
 
   try {
     const { orders: list } = await api('/orders')
     const host = $('#dash-orders')
     host.replaceChildren()
-    $('#dash-order-accent').textContent = list.length + (list.length === 1 ? ' order' : ' orders')
     if (!list.length) {
-      const empty = group('empty-report',
-        node('span', 'No orders yet — ask Genie for dinner or tap + on a dish above.', 'small'),
-        button('Ask Genie', () => navigate('chat'), 'btn-coral'))
-      host.append(empty)
+      host.append(group('empty-desk',
+        node('span', 'No orders yet — seat a dish on your platter or ask Genie.'),
+        button('Ask Genie →', () => navigate('chat'), 'btn-gold-sm')))
       return
     }
     for (const o of list.slice(0, 4)) {
@@ -539,24 +568,21 @@ async function loadDashboard() {
       const img = document.createElement('img')
       img.src = dishPhoto(first?.name || '', '')
       img.alt = ''
-      img.width = img.height = 32
+      img.width = img.height = 34
       img.loading = 'lazy'
       const statusText = o.status.toLowerCase().replaceAll('_', ' ')
-      const pill = node('span', statusText[0].toUpperCase() + statusText.slice(1), 'status-pill ' + o.status.toLowerCase())
-      const row = group('report-row',
-        group('report-dish', img, node('span', first ? (o.cart.items.length > 1 ? first.name + ' +' + (o.cart.items.length - 1) : first.name) : 'Order')),
-        node('span', '#' + o.order_id.slice(0, 8), 'mono r-id small'),
-        node('span', app.profile.city, 'r-addr small'),
+      const row = group('desk-order-row',
+        group('desk-order-dish', img, node('strong', first ? (o.cart.items.length > 1 ? first.name + ' +' + (o.cart.items.length - 1) : first.name) : 'Order')),
+        node('span', '#' + o.order_id.slice(0, 8), 'mono d-id small'),
         node('strong', money(o.cart.total), 'mono'),
-        pill)
+        node('span', statusText, 'status-pill ' + o.status.toLowerCase()))
       row.onclick = () => navigate('orders')
-      row.style.cursor = 'pointer'
       host.append(row)
     }
   } catch {}
 }
 
-// Cart & Ticket Panel
+// Cart & Receipt Ticket
 function clearConfirmation() {
   app.confirmationId = null
   $('#consent')?.remove()
@@ -571,7 +597,7 @@ function renderCart(cart) {
   $('#rescue').hidden = !count
   $('#count').textContent = count + (count === 1 ? ' item' : ' items')
   const tabLbl = $('#cart-tab-label')
-  if (tabLbl) tabLbl.textContent = count ? 'Cart (' + count + ')' : 'Cart'
+  if (tabLbl) tabLbl.textContent = count ? 'Table (' + count + ')' : 'Table'
   popElement($('#count'))
   $('#preview').disabled = !count || cart.issues.length > 0
   animateNumber($('#sub-total'), cart.total, money)
@@ -584,6 +610,7 @@ function renderCart(cart) {
     meter.dataset.zone = pct >= 95 ? 'high' : pct >= 70 ? 'mid' : 'safe'
   }
   if (app.profile) renderAddressBox(app.profile)
+  renderPlatter()
 
   const content = $('#cart')
   content.replaceChildren()
@@ -591,10 +618,10 @@ function renderCart(cart) {
     const icon = node('img')
     icon.src = '/mark.svg'
     icon.alt = ''
-    icon.width = icon.height = 44
-    content.append(group('empty', icon, node('strong', 'Your ticket is empty'),
+    icon.width = icon.height = 42
+    content.append(group('empty', icon, node('strong', 'Your table is empty'),
       node('p', 'Pick a dish or ask Genie.', 'small'),
-      button('Browse menus', () => navigate('explore'), 'link')))
+      button('Open Menu Book', () => navigate('explore'), 'link')))
     return
   }
   for (const item of cart.items) {
@@ -608,7 +635,7 @@ function renderCart(cart) {
     pic.src = dishPhoto(item.name, '')
     pic.alt = item.name
     pic.className = 'cart-thumb'
-    pic.width = pic.height = 46
+    pic.width = pic.height = 42
     pic.loading = 'lazy'
     const del = button('×', () => change(0), 'cart-pill-del')
     del.setAttribute('aria-label', 'Remove ' + item.id)
@@ -631,12 +658,12 @@ async function loadCart() {
     resetRescue()
     $('#count').textContent = 'Unavailable'
     $('#preview').disabled = true
-    $('#cart').replaceChildren(button('Retry cart', () => perform('Loading…', loadCart), 'view-more'))
+    $('#cart').replaceChildren(button('Retry cart', () => perform('Loading…', loadCart), 'btn-gold-sm'))
     throw err
   }
 }
 function edit(change) {
-  return perform('Updating cart…', async () => {
+  return perform('Updating table…', async () => {
     clearConfirmation()
     if (!app.cart) await loadCart()
     try {
@@ -656,11 +683,7 @@ function toggleRescue(open) {
   $('#rescue-body').hidden = !open
   $('#rescue-toggle').setAttribute('aria-expanded', String(open))
 }
-function openRescue() {
-  toggleRescue(true)
-  $('#rescue').hidden = false
-  $('#rescue-budget').focus()
-}
+function openRescue() { toggleRescue(true); $('#rescue').hidden = false; $('#rescue-budget').focus() }
 function resetRescue() {
   toggleRescue(false)
   $('#rescue').hidden = true
@@ -688,7 +711,7 @@ submit('#rescue-form', form => perform('Checking replacements…', async () => {
     const { before, after, restaurant, total, eta_minutes } = offer
     const describe = item => item.quantity + ' × ' + item.name + ' (' + item.id + ') · ' + money(item.quantity * item.price)
     const allergens = after.allergens.length ? 'Contains ' + after.allergens.map(allergenName).join(', ') : 'No listed allergens'
-    const apply = button('Apply swap', () => applySwap(offer), 'btn-demo apply-swap')
+    const apply = button('Apply swap', () => applySwap(offer), 'btn-gold apply-swap')
     results.append(group('proposal',
       node('p', 'Replace ' + describe(before), 'small'),
       node('strong', 'With ' + describe(after)),
@@ -705,7 +728,7 @@ function applySwap(offer) {
     try {
       const { cart } = await api('/rescue/apply', { proposal_id: offer.proposal_id, consent: true })
       renderCart(cart)
-      $('#rescue-status').textContent = 'Swapped ' + offer.before.id + ' for ' + offer.after.id + '. Review your new ' + money(cart.total) + ' ticket.'
+      $('#rescue-status').textContent = 'Swapped ' + offer.before.id + ' for ' + offer.after.id + '. Review your new ' + money(cart.total) + ' receipt.'
       $('#preview').focus()
     } catch (err) {
       if (app.profile) await loadCart()
@@ -714,17 +737,14 @@ function applySwap(offer) {
   })
 }
 
-// Chat & Assistant Orb
+// Chat, Voice & Streaming
 function setOrbActive(on, text) {
   const orb = $('#assistant-orb')
   if (orb) orb.classList.toggle('is-active', on)
   const st = $('#orb-status')
   if (st && text) st.textContent = text
 }
-function bottom() {
-  const conv = $('#conversation')
-  conv.scrollTo({ top: conv.scrollHeight, behavior: 'smooth' })
-}
+function bottom() { $('#conversation').scrollTo({ top: $('#conversation').scrollHeight, behavior: 'smooth' }) }
 const scrollBtn = $('#scroll-bottom')
 const convEl = $('#conversation')
 if (scrollBtn && convEl) {
@@ -777,9 +797,7 @@ async function streamReply(payload) {
 function renderReply(reply, block) {
   if (reply.cart) {
     renderCart(reply.cart)
-    if (reply.cart.issues?.length) {
-      block.append(button('Rescue my cart', () => { showPage('chat'); openRescue() }, 'choice'))
-    }
+    if (reply.cart.issues?.length) block.append(button('Rescue my cart', () => { showPage('chat'); openRescue() }, 'choice'))
   }
   if (reply.options?.length) {
     const list = group('chat-options')
@@ -1115,7 +1133,7 @@ bind('#voice-in', async () => {
   try { rec.start() } catch { activeRec = null; hideVoiceStage() }
 })
 
-// Restaurants & Menus
+// Menu Book / Restaurants
 for (const chip of document.querySelectorAll('#explore-chips [data-filter]')) {
   chip.onclick = () => {
     for (const other of document.querySelectorAll('#explore-chips [data-filter]'))
@@ -1139,9 +1157,10 @@ async function search() {
   results.replaceChildren()
   const { restaurants } = await tool('search_restaurants', args)
   if (!restaurants.length) results.append(node('p', 'No matching open restaurant. Try another dish or filter.'))
+  const frag = document.createDocumentFragment()
   for (const restaurant of restaurants) {
     const { name, id, cuisine, rating, min_price, eta_minutes } = restaurant
-    const openMenu = () => { if (!app.busy) perform('Fetching menu…', () => menu(id, args)) }
+    const openMenu = () => { if (!app.busy) perform('Opening menu…', () => menu(id, args)) }
     const cover = group('cover-wrap', thumb(cuisine, name),
       node('span', '★ ' + rating, 'cover-pill left'),
       node('span', eta_minutes + ' min', 'cover-pill right'))
@@ -1151,8 +1170,9 @@ async function search() {
       group('card-body', node('h3', name), group('meta-pills', node('span', cuisine, 'meta-chip')),
         group('card-foot', node('strong', 'From ' + money(min_price), 'mono'), linkBtn)))
     card.onclick = openMenu
-    results.append(card)
+    frag.append(card)
   }
+  results.append(frag)
 }
 submit('#search', () => perform('Searching menus…', search))
 
@@ -1170,30 +1190,32 @@ function visible(dish, restaurant, filters) {
 async function menu(restaurant_id, filters) {
   const { restaurant, dishes } = await tool('get_menu', { restaurant_id })
   const results = $('#results')
-  const back = button('← Restaurants', () => perform('Searching…', search), 'view-more')
+  const back = button('← Kitchens', () => perform('Searching…', search), 'btn-oxblood-sm')
   results.replaceChildren(group('between', node('h2', restaurant.name), back))
   back.focus()
   if (!restaurant.is_open) { results.append(node('p', 'This restaurant has closed.')); return }
   const matching = dishes.filter(dish => visible(dish, restaurant, filters))
   if (!matching.length) results.append(node('p', 'No dishes match your current filters.'))
+  const frag = document.createDocumentFragment()
   for (const dish of matching) {
     const photoUrl = dishPhoto(dish.name, restaurant.cuisine)
-    const add = button('+ Add', () => {
-      flyToCart(add, photoUrl)
-      edit({ dish_id: dish.id })
-    }, 'card-cta lime')
+    const add = button('+ Add', () => { flyToTable(add, photoUrl); edit({ dish_id: dish.id }) }, 'card-cta lime')
+    const infoBtn = button('Ingredients', () => openDishModal(dish, restaurant), 'card-cta-ghost')
     const cover = group('cover-wrap', thumb(restaurant.cuisine, dish.name, dish.name),
       node('span', dish.veg_type.toUpperCase() + (dish.jain_friendly ? ' · JAIN' : ''), 'cover-pill left diet-' + dish.veg_type),
       node('span', dish.eta_minutes + ' min', 'cover-pill right'))
+    cover.style.cursor = 'pointer'
+    cover.onclick = () => openDishModal(dish, restaurant)
     const meta = group('meta-pills',
-      node('span', 'Spice ' + dish.spice_level + '/5', 'meta-chip'),
+      node('span', spiceDots(dish.spice_level), 'meta-chip'),
       ...(dish.rating ? [node('span', '★ ' + dish.rating, 'meta-chip')] : []),
       node('span', dish.allergens.length ? 'Contains ' + dish.allergens.map(allergenName).join(', ') : 'Allergen-free',
         dish.allergens.length ? 'meta-chip warn' : 'meta-chip safe'))
-    results.append(group('media-card', cover,
+    frag.append(group('media-card', cover,
       group('card-body', node('h3', dish.name), meta,
-        group('card-foot', node('strong', money(dish.price), 'mono'), add))))
+        group('card-foot', node('strong', money(dish.price), 'mono'), group('row', infoBtn, add)))))
   }
+  results.append(frag)
 }
 
 // Orders, KPIs & Safety Logs
@@ -1230,7 +1252,7 @@ function orderCard(order) {
   const titleWrap = group('order-title',
     live ? node('span', null, 'live-dot') : node('span', order.status === 'CANCELLED' ? '✕' : '✓', 'done-mark' + (order.status === 'CANCELLED' ? ' is-cancelled' : '')),
     node('h3', state[0].toUpperCase() + state.slice(1)))
-  const card = group('order-card' + (live ? ' is-live' : ''),
+  const card = group('order-card',
     group('between', titleWrap, node('span', money(order.cart.total), 'status-pill ' + order.status.toLowerCase())),
     group('order-meta', node('span', new Date(order.created_at).toLocaleString('en-IN'), 'small'), node('span', '#' + order.order_id.slice(0, 8), 'order-id-pill mono')),
     orderStepper(order.status),
@@ -1287,9 +1309,9 @@ async function orders() {
   if (!auditEvents.length) log.append(node('p', 'No safety events recorded yet.', 'small'))
   for (const item of auditEvents.slice(0, 20)) {
     log.append(group('audit-row',
-      node('span', new Date(item.created).toLocaleTimeString('en-IN'), 'audit-time'),
+      node('span', new Date(item.created).toLocaleTimeString('en-IN'), 'small'),
       node('span', item.event.replaceAll('_', ' '), 'audit-event'),
-      node('span', item.detail, 'audit-detail')))
+      node('span', item.detail)))
   }
 
   const storage = $('#storage-check')
@@ -1298,9 +1320,9 @@ async function orders() {
     const info = await api('/storage')
     const modeText = info.mode === 'persistent' ? 'Persistent disk' : info.mode === 'ephemeral' ? 'Ephemeral (/tmp)' : 'In-memory'
     storage.append(
-      group('audit-row', node('span', 'Engine', 'audit-event'), node('span', info.engine + ' · ' + modeText, 'audit-detail')),
-      group('audit-row', node('span', 'Catalog', 'audit-event'), node('span', `${info.catalog.restaurants} restaurants · ${info.catalog.dishes} dishes · ${info.catalog.intents} intents`, 'audit-detail')),
-      group('audit-row', node('span', 'Your data', 'audit-event'), node('span', `${info.account.orders} orders · ${info.account.cartLines} cart items · ${info.account.auditEvents} audit events`, 'audit-detail')))
+      group('audit-row', node('span', 'Engine', 'audit-event'), node('span', info.engine + ' · ' + modeText)),
+      group('audit-row', node('span', 'Catalog', 'audit-event'), node('span', `${info.catalog.restaurants} restaurants · ${info.catalog.dishes} dishes · ${info.catalog.intents} intents`)),
+      group('audit-row', node('span', 'Your data', 'audit-event'), node('span', `${info.account.orders} orders · ${info.account.cartLines} cart items · ${info.account.auditEvents} audit events`)))
   } catch { storage.append(node('p', 'Could not load storage status.', 'small')) }
 
   $('#updates').textContent = 'Simulated deliveries. Refresh for updates.'

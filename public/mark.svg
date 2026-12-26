@@ -1,20 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
   <defs>
     <linearGradient id="tRibbon" x1="14" y1="16" x2="48" y2="56" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#FF9A3C"/>
-      <stop offset="0.52" stop-color="#F04E37"/>
-      <stop offset="1" stop-color="#B31E2A"/>
+      <stop stop-color="#F5B700"/>
+      <stop offset="0.45" stop-color="#C42430"/>
+      <stop offset="1" stop-color="#5B0E17"/>
     </linearGradient>
     <linearGradient id="tTop" x1="6" y1="22" x2="58" y2="14" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#FFD166"/>
-      <stop offset="0.55" stop-color="#FF7A3D"/>
-      <stop offset="1" stop-color="#EF4444"/>
+      <stop stop-color="#FFE082"/>
+      <stop offset="0.52" stop-color="#F5B700"/>
+      <stop offset="1" stop-color="#C42430"/>
     </linearGradient>
   </defs>
-  <!-- Twiggy Genie folded ribbon T recolored in warm ember/coral/gold with subtle festive spark -->
+  <!-- Twiggy Genie folded ribbon T recolored in oxblood crimson & editorial gold -->
   <path d="M26 21L41 18L33 55H18L26 21Z" fill="url(#tRibbon)"/>
-  <path d="M26 21L41 18L38.2 31L26 21Z" fill="#6B0F1A"/>
+  <path d="M26 21L41 18L38.2 31L26 21Z" fill="#2B0A10"/>
   <path d="M6 21.5L54 11.5L58 21.5L10 31.5L6 21.5Z" fill="url(#tTop)"/>
-  <path d="M10.5 22.8L52.8 14" stroke="#FFF3C4" stroke-width="1.8" stroke-linecap="round"/>
-  <path d="M51 5l1.2 3.2L55.5 9.4l-3.3 1.2L51 14l-1.2-3.4L46.5 9.4l3.3-1.2L51 5Z" fill="#FFD166"/>
+  <path d="M10.5 22.8L52.8 14" stroke="#FFF6DB" stroke-width="1.8" stroke-linecap="round"/>
+  <path d="M51 5l1.2 3.2L55.5 9.4l-3.3 1.2L51 14l-1.2-3.4L46.5 9.4l3.3-1.2L51 5Z" fill="#F5B700"/>
 </svg>
