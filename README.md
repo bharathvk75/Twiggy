@@ -1,6 +1,31 @@
 # Twiggy Genie
 
-A simulated food-ordering service for India AI Open, AI Engineer Build, Round 2. Find a meal in six Indian cities, revise the cart in plain English, review a server-priced quote and follow the simulated delivery. **Local release candidate. Verify the deployed UI against this revision before evaluation. Hidden-test results are unknown.** See the [evaluation audit](AUDIT.md).
+Ordering dinner gets interesting when someone changes their mind halfway through. With Twiggy, you can pick a dish, ask Genie to double it, then see what fits a tighter budget without starting over.
+
+[Try Twiggy on Render](https://twiggy-ep7b.onrender.com/) · [See the mobile menu](evidence/wheel.png) · [Read the evaluation audit](AUDIT.md)
+
+Twiggy is a food-ordering simulation built for India AI Open, AI Engineer Build, Round 2. It covers six Indian cities. No money changes hands and no food gets delivered.
+
+## Try a dinner order
+
+Choose **Try instant demo** to start with a vegetarian profile in Bengaluru. Open **Ask Genie** in the bottom right and try these messages one at a time.
+
+| Send this | What happens |
+| --- | --- |
+| `add D0001` | Genie shows a ₹343 order preview. |
+| `make it two` | The total updates to ₹686. You can still change your mind. |
+| `yes` | Genie places the simulated order. Follow its progress in **Orders**. |
+
+Prefer to speak? Tap the mic in a supported browser. You can check and edit what Genie heard before you send it. If you close the chat to look at a dish, you can pick up where you left off.
+
+## What’s new
+
+- **Cart Rescue** helps when dinner goes over budget. Try it with one serving of D0001 and a ₹300 limit. Review the suggested swap, then decide whether to apply it.
+- **Compare dishes** shows how much of your budget is left as you change the serving count from one to six. You can experiment without changing the cart.
+- **Plan a feast** finds options for a group of 2–10. Compare price, delivery time and ratings, then use **Split the bill** to see each person’s share.
+- **Home loads menus in small batches.** The dish wheel stays in place during a refresh, the holiday banner fades into the menu, and the skippable logo intro plays once per tab.
+
+## Screenshots and project notes
 
 [Architecture](ARCHITECTURE.md) · [Tool contract](CONTRACT.md) · [Requirement evidence](TRACEABILITY.md) · [Walkthrough and submission](WALKTHROUGH.md) · [Independent review packet](REVIEW.md)
 
@@ -10,7 +35,7 @@ A simulated food-ordering service for India AI Open, AI Engineer Build, Round 2.
 
 Use the arrows or swipe the featured dish wheel. Select the center plate for ingredients. **Ask Genie** opens at the bottom right. Minimize it to return to the same menu. The launch animation is skippable and respects reduced motion. Christmas and New Year accents appear in December and through January 7.
 
-Choose a cuisine on the welcome screen to start a filtered demo. On Home, use **Compare dishes** to estimate cost and remaining budget for one to six servings. Changing the slider leaves the cart untouched. View a dish to add one serving.
+Choose a cuisine on the welcome screen to start a filtered demo. Open a dish to add one serving.
 
 Earlier Chrome captures · [Desktop](evidence/desktop.png) · [Mobile checkout](evidence/mobile.png) · [Cart Rescue](evidence/rescue.png)
 
