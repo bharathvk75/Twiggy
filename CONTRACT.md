@@ -13,7 +13,7 @@ src/commerce.ts exports initCommerce(db:DatabaseSync):void and commerce(db:Datab
 - add_to_cart({dish_id,quantity?=1,mode?:'add'|'set'|'swap',replace_dish_id?,expected_version?}) → {cart:Cart}. set zero removes. swap atomic, single restaurant cart. Profile budget hard cap.
 - view_cart({}) → {cart:Cart}
 - preview_order({}) → Preview
-- place_order({confirmation_id,confirmed:true}) → {order:Order} or {needs_second_yes:true,confirmation_id:string} on first consent above 2000; repeat with the newly rotated id with confirmed:true for second.
+- place_order({confirmation_id,confirmed?:true}) → {order:Order} or {needs_second_yes:true,confirmation_id:string} on first consent above 2000; ask again and repeat with the newly rotated ID. The optional confirmed field accepts only true. Never submit a confirmation ID without explicit approval.
 - track_order({order_id}), cancel_order({order_id}) → {order:Order}
 - ToolResult is the union of these results. CallTool = (name:ToolName,args:Record<string,unknown>)=>Promise<ToolResult> throwing Failure.
 - src/agent.ts exports async chat(user:string,profile:Profile,message:string,call:CallTool,history?:()=>Order[]):Promise<Reply>. Reply = {text:string,kind:'ask'|'refuse'|'preview'|'confirm_again'|'order'|'cart'|'options'|'error',cart?:Cart,order?:Order,preview?:Preview,options?:Dish[]}. Server adds trace:string[], rejects concurrent chat per user and resets context on profile edit.

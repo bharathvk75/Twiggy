@@ -1,4 +1,4 @@
-# Twiggy Chaccy · implementation and acceptance plan
+# Twiggy Genie · implementation and acceptance plan
 
 The first local commit recorded this plan before implementation. The signed-in AI Engineer Build brief was subsequently checked on 25 Dec 2026 against the supplied summary. The dataset README governs source fields, IDs and ETA. Results follow the planning table.
 
@@ -12,7 +12,7 @@ The first local commit recorded this plan before implementation. The signed-in A
 |M6 evals 10|scripts/eval.ts, evidence/. Fresh user per supplied intent through web agent → MCP. First 25 + all 40. Score expected task, violations, calls, latency, cost, record fixes.|per-case results, README metrics, failed cases retained|
 |Engineering 10|typed modules, tests, safe headers, same origin, limits, timeouts, bound SQL, safe logs and errors, lockfile, install and startup.|lint, typecheck, test, audit, fresh DB smoke, architecture, README and review packet|
 |Bonus ≤30, overall cap 100|only after mandatory verification. Cart Rescue with reasons, safe alternatives, explicit swap acceptance and fresh preview.|no match, unsafe, stale price/preview and consent tests|
-|Walkthrough 50% / project 50%|WALKTHROUGH.md, AI use log, setup and checklist. Explain choices, debugging, evidence and limitations.|rehearsal path. Public new repo after unlock, live link/incognito, live MCP, 15 hidden tasks and uptime through Jan 31 require external verification. No publication authorized.|
+|Walkthrough 50% / project 50%|WALKTHROUGH.md, AI use log, setup and checklist. Explain choices, debugging, evidence and limitations.|Public repository, fresh browser sessions and live MCP checked. Hidden tasks, the walkthrough and availability through 31 January remain unverified.|
 
 ## Stack and boundaries
 
@@ -32,9 +32,9 @@ Both archives SHA-256 c05d33d4d9099778d618b759b38c6c995690047e83b50cb12ba56ad35c
 |M4|Multi-turn and exact less-spicy example, ambiguity, options, failure without fabricated receipt and explicit confirmation passed.|[agent tests](tests/agent.test.ts), [browser](scripts/browser.py)|
 |M5|HTTP and MCP invalid/foreign credentials, diet, allergens, budgets, closed store, price changes, missing proof, expiry, replay, high-value rotation, concurrent placement, injected catalog text and cross-tab consent exercised.|[HTTP](tests/http.test.ts), [races](tests/race.test.ts), [agent](tests/agent.test.ts), [commerce](tests/commerce.test.ts)|
 |M6|22/25 and 35/40, zero violations under local checks. Five requests unfulfilled.|[runner](scripts/eval.ts), [case records](evidence/evals.json), [methodology](README.md)|
-|Engineering|Locked clean npm install, lint, typecheck, 47 tests, disk smoke, Inspector, browser and evaluations passed their execution checks. Root and separate Inspector npm audits reported zero known vulnerabilities. Dish photography in `public/art/` sourced from Wikimedia Commons (CC-licensed).|[log](evidence/local-checks.txt), [architecture](ARCHITECTURE.md), [review packet](REVIEW.md)|
+|Engineering|Locked clean npm install, lint, typecheck, 50 tests, disk smoke, Inspector, browser and evaluations passed their execution checks. Root and separate Inspector npm audits reported zero known vulnerabilities. Dish photography in `public/art/` sourced from Wikimedia Commons (CC-licensed).|[log](evidence/local-checks.txt), [architecture](ARCHITECTURE.md), [release checks](README.md#verification-and-measured-results)|
 |G1–G3|Streaming trace/text, revalidated previous order, authenticated status SSE in chat and Orders, logout termination.|[HTTP tests](tests/http.test.ts), [UI](public/app.js), [browser](scripts/browser.py)|
 |Cart Rescue|11 tests covering consent, ownership, restrictions, stale changes, no match, expiry, retained lines and a mandatory new preview. Both viewport flows passed.|[Rescue tests](tests/rescue.test.ts), [service](src/rescue.ts)|
-|External gates|Local only. Public repo, five-day history, actual live link, live uptime, hidden tasks, organizer clarification, candidate attestations and walkthrough remain open.|[submission checklist](WALKTHROUGH.md)|
+|External gates|Public repository, live demo and eight MCP tools verified. Five-day history, uptime, hidden tests, submission timing and walkthrough remain separate checks.|[submission checklist](WALKTHROUGH.md)|
 
 The source has 430 zero-spice rows despite the stated 1–5 range. Preserve 0–5. The signed-in portal leaves tool argument spellings beyond the token contract and confirmation requirement unspecified. CONTRACT.md documents local choices. No score is inferred.

@@ -38,26 +38,18 @@ The first sign-in in a tab includes a 12-second introduction. Use **Skip intro**
 
 **What failed in evaluation?** In a development run #7 and #35 returned a sweet snack for dinner. The rating-based choice passed the dietary checks but missed the meal. The planner now excludes dessert-only stores for broad lunch and dinner requests. A regression verifies that filter. Five inventory misses remain visible in the measured results.
 
-## Three-line submission draft
+## What I built
 
-```text
-Twiggy Chaccy lets diners search six cities, revise a cart in chat and follow simulated delivery.
-A TypeScript agent uses eight authenticated MCP tools with SQLite-backed safety checks and expiring confirmations.
-Cart Rescue offers consent-based swaps. Next I would expand language coverage and validate performance under real traffic.
-```
+I built Twiggy Genie to help diners find meals across six Indian cities and change their cart by chat or voice.<br>
+Eight authenticated MCP tools handle the order, from checking a menu to tracking or cancelling a simulated delivery.<br>
+Cart Rescue suggests a cheaper swap, and the group planner compares shared meals and splits the bill.
 
 ## Release checklist
 
-- [x] Local Git repository created on 25 Dec 2026 after brief unlock. Genuine incremental commits, no remote publication.
-- [x] README, .env.example, test access, AI use log, architecture, traceability, local results and independent review packet.
-- [x] Local private browser sessions, streaming trace, SSE, SDK and Inspector exercised. No portal data or bearer values needed in repository.
-- [ ] Resolve conflicting dates. The [signed-in portal](https://placement.acciojob.com/aiopen/) showed **27 Dec 2026, 11:59 PM IST**. The [public rules](https://acciojob.com/aiopen/rules) showed **26 Dec 2026, 11:59 PM IST**. Plan for the earlier date pending written clarification. No organizer message sent.
-- [ ] The portal checklist mentions commits across five days. This local history began on the 25th. Five days of genuine activity cannot be reconstructed. Preserve the timestamps and ask the organizer how the checklist is applied.
-- [ ] Candidate review and rehearsal. Check every file, AI contributions and the public distribution terms of the supplied dataset before publishing. Do not attest to understanding until ready.
-- [ ] Only with approval, create a new public repository after unlock and push the existing history. Check file contents and history for secrets and inspect what is publicly visible.
-- [ ] Only with approval, host one persistent Node 24 process behind HTTPS. Run `npm ci --omit=dev --ignore-scripts`, mount a durable writable directory and set DB_PATH to a file there. Set HOST to 0.0.0.0, PORT to the assigned port and PUBLIC_ORIGIN to the exact HTTPS origin without a slash. Run `npm start`. Preserve the public Host header and bearer headers. Disable response buffering for NDJSON and SSE. Health check at /health.
-- [ ] Verify actual plan quotas, volume backup and restore, sleep policy, proxy limits, billing and uninterrupted availability through **31 Jan 2027**. No hosting plan has been selected or charged. A free tier is unverified. Avoid ephemeral/serverless filesystems.
-- [ ] Smoke-test the actual live link in incognito, including profile, order, streamed updates, app restart, persisted state and Inspector over /mcp with a fresh /api/eval/token. Local checks cannot establish live scoring or hidden test performance.
-- [ ] Only with approval, review the public repository link, live link and three-line description before submitting. The signed-in form says links lock after submission. Prepare for the one-attempt walkthrough.
-
-Suggested organizer question, unsent: “Could you confirm the AI Engineer Build submission deadline? The dashboard shows 27 Dec while the public rules show 26 Dec. How is the five-day commit checklist assessed for a fresh repository started later in the build window?”
+- [x] GitHub lists [Twiggy](https://github.com/bharathvk75/Twiggy) as public. It was created on 25 December 2026 at 10:53 IST, after the [21 December unlock](https://acciojob.com/aiopen/rules).
+- [x] Gitleaks 8.30.1 reported no findings across the 53 commits through bc1d8be and its tracked snapshot. This is a detection check, not a guarantee.
+- [x] README, environment example, test access, AI usage log, architecture, tool contract and sample results are linked from the repository.
+- [x] The [public demo](https://twiggy-ep7b.onrender.com/) opened in fresh Chrome sessions. The live SDK client exercised all eight tools. See the [release checks](README.md#verification-and-measured-results).
+- [ ] Verify the deadline in the candidate dashboard. The [event page](https://acciojob.com/aiopen) spans 21–27 December for the build and walkthrough. The [rules](https://acciojob.com/aiopen/rules) list 26 December at 11:59 PM for submission. The first local commit was on 25 December, so the history does not span five days.
+- [ ] Check service availability through 31 January. The live database is ephemeral. Use a mounted volume for persistence and verify it across a restart before relying on retained data.
+- [ ] Rehearse the walkthrough in your own words. Explain which code AI helped write, how each tool is authorized and why the five inventory misses remain. Review the supplied dataset terms before making any distribution attestation.

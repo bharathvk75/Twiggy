@@ -46,17 +46,4 @@ This file tracks all features built **beyond the core mandatory contract** (M1�
 ---
 
 ### 8. Group dining and bill splitting
-Home → Plan a feast compares current menus for up to ten people. Split the bill distributes every rupee. Guest preferences apply only to the planner. See [local verification](AUDIT.md).
-
-## Strong Next Ideas (Not Yet Implemented)
-
-1. **Group Orders (Explicitly mentioned in brief bonus):**
-   - Create a shareable read/add link with a short-lived invite token so friends can add dishes to one shared cart, with the host reviewing and doing final `preview_order` + `yes` (+ 2nd `yes` above ₹2,000).
-2. **Weather-Aware Suggestions:**
-   - Combine `Asia/Kolkata` time-of-day with city weather (e.g., hot/rainy/cool) using a cached free forecast or deterministic mock mode with safe fallbacks.
-3. **Optional LLM Tool-Calling Adapter (Pluggable, Off by Default):**
-   - Add an optional `LLM_API_KEY` env-gated planner (e.g., Gemini / Groq / OpenRouter) for open-ended paraphrases, **while keeping the deterministic planner as fallback and all SQLite guardrails mandatory**. Never commit API keys to Git.
-4. **Durable Database Migration (for Vercel Free or Zero-Sleep Persistence):**
-   - Optional Postgres (Neon/Supabase) or LibSQL/Turso adapter so orders/users survive container restarts on free serverless tiers through **Jan 31, 2027**.
-5. **Cross-Session Order Analytics & Reorder Card:**
-   - Show spending summary by cuisine/diet, average ETA, and one-click safe reorder buttons that always re-verify current prices/allergens through MCP.
+Home → Plan a feast compares current menus for up to ten people. Split the bill distributes every rupee. Guest preferences apply only to the planner. See [local verification](../AUDIT.md).

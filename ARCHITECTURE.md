@@ -1,4 +1,4 @@
-# How Twiggy Chaccy works
+# How Twiggy Genie works
 
 ```mermaid
 flowchart LR
@@ -9,13 +9,22 @@ flowchart LR
   E -->|POST /api/eval/token| H
   M -->|validate and authorize| C[Commerce service]
   H -->|/api/tools or Cart Rescue| C
-  C --> D[(SQLite on persistent disk)]
+  C --> D[(SQLite)]
   H -->|auth, profile, order memory| D
   V[Validated v1 JSON and CSV] --> D
   H -->|NDJSON chat and SSE status| B
 ```
 
 One Node process hosts all three pieces. The browser and external clients share a catalog, users and commerce rules. Genie opens an official SDK client per turn and uses a fixed loopback URL constructed from the listening port. A request header cannot redirect its bearer. The browser does not hold a model key or an MCP bearer in JavaScript. Order history supplies the optional “my usual” hint. Every purchase action, including a repeat, goes back through MCP.
+
+## Follow one order through the code
+
+1. [The browser](public/app.js) sends a message to [Express](src/server.ts). Speech goes through an editable transcript first. The browser never calculates a binding quote.
+2. [The agent](src/agent.ts) uses [the meal parser](src/planner.ts) to resolve the request and calls [the MCP server](src/mcp.ts). [Zod schemas](src/contracts.ts) define the eight tool inputs and outputs.
+3. [Commerce](src/commerce.ts) checks the account and cart revision, calculates the total and issues an expiring preview. An edit invalidates the old confirmation.
+4. When the diner confirms, the server rechecks the quote and stores the order. The browser follows order changes over a server-sent event stream.
+
+The browser uses native JavaScript modules, CSS and Canvas. [The intro](public/intro.js) and [rider](public/rider.js) share the same drawing code with the chat button. Skipping the animation leaves the underlying ordering flow intact.
 
 ## State and identity
 
@@ -46,7 +55,7 @@ Cart Rescue is a separate HTTP feature so discovery stays at eight tools. It con
 
 ## Trade-offs and operating limits
 
-- SQLite WAL plus synchronous short transactions simplifies races on one persistent instance. An in-memory session-context cache tracks up to 2,000 conversations for 30 minutes. Reload, restart, tab switch or logout may lose conversation context. Accounts, orders and carts persist. For horizontal scaling, move transactions to a shared database and coordinate chat state, limits and events.
+- SQLite WAL plus synchronous short transactions simplifies races on one persistent instance. An in-memory session-context cache tracks up to 2,000 conversations for 30 minutes. Reload, restart, tab switch or logout may lose conversation context. Accounts, orders and carts survive a restart only when the database file survives it. The public demo reported ephemeral storage on 27 December 2026. For horizontal scaling, move transactions to a shared database and coordinate chat state, limits and events.
 - Travel uses great-circle kilometres at 25 km/h rounded up, plus each dish's prep minutes. Same-store dishes prepare concurrently, so cart ETA is the maximum. Search advertises the cheapest price and fastest ETA among qualifying dishes, which can refer to different dishes. Delivery is simulated independently, advancing one stage every 30 seconds. No payment, real dispatch, live traffic or ingredient verification.
 - One-day random sessions, password hashing with scrypt, parameterized SQL, body limits, fixed-window throttles, CSP and same-origin browser access are implemented. No third-party scripts. Production must terminate TLS, preserve Host and Authorization, suppress credential/body logging, allow streaming, and protect the database volume. Authentication has no recovery, verification or MFA. Eval and demo accounts accumulate. Plan retention and monitoring before public use. Proxy IPs may share rate buckets. A single busy process or slow storage can stall all users.
 - The agent is a local rule-based tool planner. An LLM is suggested by the brief, with no provider mandated. This choice keeps costs predictable and prevents free-form tool output from driving execution. It limits paraphrase coverage and multilingual understanding. No medical safety claim is made. Unknown or incomplete food metadata cannot establish real-world allergen safety.

@@ -1,10 +1,16 @@
 # Twiggy Genie
 
-Ordering dinner gets interesting when someone changes their mind halfway through. With Twiggy, you can pick a dish, ask Genie to double it, then see what fits a tighter budget without starting over.
+I built Twiggy Genie to help diners find meals across six Indian cities and change their cart by chat or voice.<br>
+Eight authenticated MCP tools handle the order, from checking a menu to tracking or cancelling a simulated delivery.<br>
+Cart Rescue suggests a cheaper swap, and the group planner compares shared meals and splits the bill.
 
 [Try Twiggy on Render](https://twiggy-ep7b.onrender.com/) · [See the mobile menu](evidence/wheel.png) · [Read the evaluation audit](AUDIT.md)
 
-Twiggy is a food-ordering simulation built for India AI Open, AI Engineer Build, Round 2. It covers six Indian cities. No money changes hands and no food gets delivered.
+Built for India AI Open · AI Engineer Build · Round 2. The demo uses the supplied 120 restaurants and 3,000 dishes. No payments or real deliveries take place.
+
+[Setup](#run-locally) · [Test logins](#test-logins) · [MCP](#evaluator-and-standard-mcp-clients) · [Feature status](#feature-status) · [AI usage](#ai-usage-log)
+
+> **Demo storage is temporary.** Render reported ephemeral SQLite on 27 December 2026. A restart or deployment can clear accounts and orders. Use fictional details.
 
 ## Try a dinner order
 
@@ -30,7 +36,7 @@ Prefer to speak? Tap the mic in a supported browser. You can check and edit what
 
 [Genie on the road](evidence/rider.png) · [Assistant greeting](evidence/greeting.png) · [Link preview](public/preview.jpg)
 
-[Architecture](ARCHITECTURE.md) · [Tool contract](CONTRACT.md) · [Requirement evidence](TRACEABILITY.md) · [Walkthrough and submission](WALKTHROUGH.md) · [Independent review packet](REVIEW.md)
+[Architecture](ARCHITECTURE.md) · [Tool contract](CONTRACT.md) · [Requirement evidence](TRACEABILITY.md) · [Walkthrough and submission](WALKTHROUGH.md) · [Extra features](docs/features.md)
 
 [Home](evidence/home.png) · [Phone menu](evidence/wheel.png) · [Ask Genie](evidence/genie.png) · [Explore](evidence/explore.png) · [Orders](evidence/orders.png)
 
@@ -60,9 +66,13 @@ npm run seed
 npm start
 ```
 
+### Test logins
+
 Open [the local app](http://127.0.0.1:3000) and select **Try instant demo**. Each click creates a new test login with temporary random credentials, Bengaluru, vegetarian diet and a ₹1,000 cap. No shared password. To test repeat login, use **Create an account** with a test email, a unique password of 10–128 characters and a simulated address. Sign out through Profile. Never enter real health or delivery details in this demo.
 
 Try `add D0001`, `make it two`, then `yes`. Expect ₹343 followed by ₹686, then a PLACED receipt and live status. Try `my usual` in an empty cart. To try **Cart Rescue**, add D0001 once and enter a tighter budget of ₹300 in the cart. Review the offer, select **Apply swap** and **Review order**. Only a new yes can place it.
+
+### Local configuration
 
 The default DB is `twiggy.db`. Startup validates and fills missing seed rows. Reseeding preserves users, orders and changes to existing catalog rows. For a reversible clean reset, stop the app, choose a new unused DB path and run the following in PowerShell. Use the same shell for seed and startup.
 
@@ -75,6 +85,15 @@ npm.cmd start
 Remove the session override with `Remove-Item Env:DB_PATH` to use the previous database. See [.env.example](.env.example) for host, port and DB settings. For an optional local file, copy it to the ignored `.env` and run `node --env-file=.env src/server.ts`. The npm scripts inherit environment variables and do not load that file automatically.
 
 ## Evaluator and standard MCP clients
+
+The evaluator sends a profile to `POST /api/eval/token` to get credentials for one fresh user. It then connects to `/mcp` over Streamable HTTP and looks up tools by their exact names. Changing a route or renaming a tool would break that integration.
+
+| Step | Tool names |
+| --- | --- |
+| Find food | `search_restaurants`, `get_menu` |
+| Edit and inspect the cart | `add_to_cart`, `view_cart` |
+| Review and confirm | `preview_order`, `place_order` |
+| Follow an order | `track_order`, `cancel_order` |
 
 With the app running, open another terminal in the project and run `npm run client`. This [official SDK client](scripts/client.ts) obtains a fresh bearer, checks typed discovery, exercises all eight tools, explicitly confirms a simulated test order and cancels it. It prints no credentials.
 
@@ -110,7 +129,9 @@ npm run browser
 
 The last command uses an existing Python 3 installation with Playwright 1.58 and installed Chrome. Set `PYTHON` to the interpreter path or `BROWSER_CHANNEL=msedge` for an existing Edge installation. Other tests use Node alone. Smoke creates an isolated ignored disk DB, verifies a lifecycle, restarts and checks persistence and integrity. Browser tests use disposable contexts and an in-memory DB. Local screenshots are under `.runtime/`.
 
-**25 Dec 2026 local run.** Clean npm install, seed, lint, typecheck, **47/47 tests**, fresh disk smoke, Inspector and Chrome at 1366×850 and 390×850 passed. Root npm audit reported zero known vulnerabilities at check time. This is a dependency snapshot, with no certification of security. [Check log](evidence/local-checks.txt) and [per-intent evidence](evidence/evals.json) record the runs.
+**27 Dec 2026 · [release bc1d8be](https://github.com/bharathvk75/Twiggy/commit/bc1d8be).** Local lint, type checking and 50 automated tests passed. Chrome exercised checkout, Cart Rescue and group dining at 320, 390, 820 and 1366 pixels. Fresh browser sessions on Render verified the demo, animated intro, replay, reduced motion, dish wheel and chat. The live SDK client used all eight tools. A separate ₹2,058 chat order required two confirmations and was cancelled. Voice testing used a synthetic microphone and injected transcripts. Physical microphone accuracy and phone frame rates remain unmeasured.
+
+**25 Dec 2026 baseline.** Clean npm install, seed, lint, typecheck, **47/47 tests**, fresh disk smoke, Inspector and Chrome at 1366×850 and 390×850 passed. Root npm audit reported zero known vulnerabilities at check time. This is a dependency snapshot, with no certification of security. [Check log](evidence/local-checks.txt) and [per-intent evidence](evidence/evals.json) record the runs.
 
 |Dataset slice|Task success|Measured constraint violations|Mean MCP calls|Mean local latency per intent|Provider spend|
 |---|---:|---:|---:|---:|---:|
@@ -125,11 +146,7 @@ Run `npm run feasibility` for [independent checks](evidence/feasibility.md) of t
 
 During early evaluation, #7 and #35 got Peanut Chikki for dinner. The first ranking favored rating over the type of meal. Dinner and lunch now exclude dessert-only restaurants. The rerun selected Idli Sambar (Combo) and Jeera Rice. Additional adversarial review found a spoken gluten exclusion could be forgotten across a clarification. Genie now saves parsed limits before asking and has a regression for that sequence.
 
-## Feature status and AI usage log
-
-Codex helped draw and animate the Genie rider in Canvas, add optional synthesized sound effects, adjust responsive layouts and exercise the intro in Chrome.
-
-Codex assisted with the group planner, holiday UI, split calculation, local feasibility diagnostic and automated checks. The menu artwork includes a generated biryani hero. The diagnostic reads the supplied dataset and uses an isolated local server. Its control orders do not contribute to task success.
+## Feature status
 
 |Area|Status|
 |---|---|
@@ -137,8 +154,16 @@ Codex assisted with the group planner, holiday UI, split calculation, local feas
 |G1–G3|NDJSON tool and reply stream, bounded “my usual” memory from the latest non-cancelled single-line order, SSE updates in chat and Orders. Text chunks may arrive together.|
 |Bonus features|Cart Rescue (UI + chat `"make it cheaper"`), owner-scoped Safety & Action Audit Log (`GET /api/audit`), Hinglish parsing (e.g. `"ek dosa bina moongfali"`), Voice ordering (Web Speech API in/out), IST time-of-day suggestions (`GET /api/suggestions`). All preserve the 8-tool MCP contract.|
 |Deploy config|Production [Dockerfile](Dockerfile) (`node:24.13.0-slim`, non-root, `/health` healthcheck) and [render.yaml](render.yaml). Set `HOST=0.0.0.0`, `TRUST_PROXY=1`, `DB_PATH=/data/twiggy.db`, and `PUBLIC_ORIGIN=https://<your-domain>`.|
-|Public delivery|The documented [Render service](https://twiggy-ep7b.onrender.com) responded to a health check. Before the redesign rollout its HTML lacked the feast planner and floating Genie controls. Current live MCP, durable storage and the release version need verification. The repository’s deployment notes describe ephemeral storage on the earlier free service.|
+|Public delivery|[Live demo](https://twiggy-ep7b.onrender.com/) and MCP verified on 27 December. The disk in the deployment template has not been verified on this service. The running service reports ephemeral storage.|
 
-Codex assisted with the pre-build matrix, stack, code, tests, local verification and handoff. Three parallel AI roles worked on commerce and seeding, the language planner and the web interface. The coordinating agent integrated auth, MCP, evaluation, server, safety tests, streaming and Rescue. Cross-review exposed tab confusion, retry handling, spoken restrictions and relevance problems. Tests and real clients were used to check the generated work. No external Gemini review has occurred. The candidate must independently read, run and explain this code before attesting to authorship or understanding.
+## AI usage log
+
+I chose the mobile ordering flow and directed the visual design. I wanted Genie within reach without covering the menu, so the rider ends the intro on the chat button. I pushed for softer transitions and faster navigation after seeing the layout jump on smaller screens. The finished UI uses plain JavaScript, CSS and Canvas.
+
+| Work | Assistance and checks |
+| --- | --- |
+| Planning and implementation | OpenAI Codex helped translate the brief into acceptance checks and wrote substantial parts of the browser UI, TypeScript planner, authentication, SQLite commerce logic, seeding and MCP integration. |
+| Interaction design | Codex implemented the Canvas rider, optional sound effects, responsive layout, Cart Rescue and group planner. The biryani hero uses generated artwork. Chrome checks covered small screens, Skip, replay and reduced motion. |
+| Debugging and evaluation | Codex helped write the test and evaluation scripts, diagnose missed requests, review checkout failures and verify deployment. Tests exercise stale approvals, cross-account access and the second confirmation. The five missing inventory matches remain visible in the benchmark. |
 
 Genie uses a deterministic English grammar and a real SDK tool loop. It does not call a hosted language model. Some phrasings and dish combinations will need clarification. Catalog annotations are the only food-safety data. The service cannot verify ingredients or cross-contact. Read [architecture and operational limits](ARCHITECTURE.md) before hosting.
