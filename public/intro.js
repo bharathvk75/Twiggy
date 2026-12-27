@@ -1,10 +1,11 @@
+import { unfoldRibbon, glow, shimmer } from './ribbon.js'
 import { illustrator } from './rider.js'
 
 const get = id => document.getElementById(id)
 const dialog = get('opening')
 const canvas = dialog.querySelector('canvas')
-const button = get('ask-genie')
-const icon = button.querySelector('canvas')
+const assistant = get('ask-genie')
+const host = get('meet-genie')
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 const clamp = x => Math.max(0,Math.min(1,x))
 const smooth = x => x*x*(3-2*x)
@@ -15,19 +16,21 @@ const cream = '#fff8ed'
 let played = false
 let greeting
 
-function avatar(time) {
+function avatar(time,icon) {
   const c=icon.getContext('2d')
   c.setTransform(1.5,0,0,1.5,96,99)
   c.clearRect(-64,-66,128,128)
   c.lineCap=c.lineJoin='round'
   illustrator(c).portrait(time)
 }
-avatar(12)
+for (const button of [assistant,host]) avatar(12,button.querySelector('canvas'))
 function dismiss() {
   clearTimeout(greeting)
   get('hello').hidden=true
+  get('welcome-hello').hidden=true
 }
-button.addEventListener('click',dismiss)
+assistant.addEventListener('click',dismiss)
+get('welcome').addEventListener('click',dismiss)
 
 // Sample the actual typeface and vector silhouettes once, then move contiguous
 // rows of ink together. No pixel reads or random particle generation per frame.
@@ -62,26 +65,11 @@ function letterShapes() {
   })
 }
 
-// Original ribbon geometry. Its top fold grows into the lane as the stem tucks behind it.
-function ribbon(c,art) {
-  const g=c.createLinearGradient(6,22,58,14)
-  g.addColorStop(0,'#ffac51')
-  g.addColorStop(.52,'#ff762d')
-  g.addColorStop(1,'#f44d12')
-  art.path('M26 21L41 18L33 55H18L26 21Z',art.shade(16,40,'#ff762d','#c83905'))
-  art.path('M26 21L41 18L38.2 31L26 21Z','#2b0a10')
-  art.path('M6 21.5L54 11.5L58 21.5L10 31.5L6 21.5Z',g)
-  art.path('M10.5 22.8L52.8 14',null,'#fff6db',1.8)
-  art.path('M51 5l1.2 3.2L55.5 9.4l-3.3 1.2L51 14l-1.2-3.4L46.5 9.4l3.3-1.2L51 5Z','#ff762d')
-}
-
 function scene(c,shapes) {
   const art=illustrator(c)
   return (t,w,h,target)=>{
     const between=(start,end)=>smooth(clamp((t-start)/(end-start)))
     const s=Math.min(1.7,w/372,h/440)
-    const unfold=between(2,3.95)
-    const build=between(4,5.85)
     const travel=between(6,9.65)
     const dock=between(9,11)
     const dissolve=between(9.25,10.85)
@@ -98,88 +86,90 @@ function scene(c,shapes) {
     c.lineJoin=c.lineCap='round'
     c.save()
     c.globalAlpha=1-between(9.55,11)
-    const glow=c.createRadialGradient(cx,cy,0,cx,cy,Math.max(w,h)*.67)
-    glow.addColorStop(0,'#412215')
-    glow.addColorStop(.5,'#19100e')
-    glow.addColorStop(1,'#0b0909')
-    c.fillStyle=glow
+    const backdrop=c.createRadialGradient(cx,cy,0,cx,cy,Math.max(w,h)*.67)
+    backdrop.addColorStop(0,'#412215')
+    backdrop.addColorStop(.5,'#19100e')
+    backdrop.addColorStop(1,'#0b0909')
+    c.fillStyle=backdrop
     c.fillRect(0,0,w,h)
+    // Shift the key light with the rider. Depth layers dim together at handoff.
+    glow(c,mix(cx,x,between(3,5)),mix(cy-32*s,y+35*s,between(3,5)),198*s,'#f061193a')
+    if(t>3.2) {
+      c.globalAlpha*=between(3.2,4.6)
+      glow(c,x,road(x/w),138*s,'#ff883435')
+      for(let i=0;i<12;i++) {
+        const offset=(i*.618+2-travel*(.1+.07*(i%3)))%1
+        const py=h*(.30+.36*((i*.342)%1))
+        art.dot(offset*w,py,s*(1.5+i%4),'#ffbb7219')
+      }
+    }
     c.restore()
 
-    if(t<10.6 && unfold>0) {
-      c.save()
-      c.globalAlpha=between(2.3,2.8)*(1-between(9,10.6))
-      const lane=new Path2D()
-      const half=mix(54*s,w*.56,unfold)
-      for(let i=0;i<=80;i++){
-        const u=cx+half*(i/40-1)
-        const v=mix(cy-54*s,road(u/w)+9*s,unfold)
-        if(i) lane.lineTo(u,v)
-        else lane.moveTo(u,v)
-      }
-      c.lineCap='round'
-      c.lineWidth=s*(19+20*unfold)
-      c.strokeStyle=art.shade(h*.5,h*.28,'#ffba55','#e73f08')
-      c.stroke(lane)
-      c.lineWidth=29*s*unfold
-      c.strokeStyle='rgba(62,33,28,'+unfold+')'
-      c.stroke(lane)
-      c.beginPath()
-      c.rect(0,0,w*between(3,4.15),h)
-      c.clip()
-      c.setLineDash([18*s,16*s])
-      c.lineWidth=2.4*s
-      c.strokeStyle=cream
-      c.stroke(lane)
-      c.restore()
-    }
-    if(t<3) {
-      c.save()
-      const spring=1-Math.exp(-4.5*t)*Math.cos(t*10)
-      c.globalAlpha=between(0,.32)*(1-between(2.3,2.78))
-      c.translate(cx,mix(cy-36*s,cy-54*s,between(2,2.6))+unfold*(road(.5)+9*s-cy+54*s))
-      c.rotate(.205*between(2,2.6)-.17*(1-spring))
-      const size=s*2.05*spring
-      c.scale(size*(1+unfold*3),size)
-      c.translate(-32,-22)
-      c.shadowColor='#fe6a253b'
-      c.shadowBlur=22*s
-      ribbon(c,art)
-      c.restore()
-    }
-    if(t<5.9) {
+    {
       c.save()
       c.font=font
       const a=c.measureText('Twiggy').width, b=c.measureText('Genie').width
       const textX=cx+mix((a-b)/2,-b/2,between(2,3.6))*s
-      const textY=cy+s*mix(90,0,between(2,3.6))
+      const textY=cy+s*mix(90,-4,between(2.55,3.84))
       c.translate(textX,textY+12*s*(1-between(.32,1)))
       c.scale(s,s)
       c.globalAlpha=between(.32,1)*(1-between(2,2.9))
       c.fillStyle=cream
       c.fillText('Twiggy',-a,0)
       c.globalAlpha=between(.32,1)*(1-between(4,4.25))
+      c.shadowColor='#130905'
+      c.shadowBlur=8*s
       c.fillStyle=orange
       c.fillText('Genie',0,0)
       c.restore()
-      if(t>4) {
+      // Let the name pass behind the unfolding fold before its ink lifts off.
+      unfoldRibbon(c,art,t,w,cx,cy,s,road,between)
+      if(t>3.8 && t<6.6) {
         c.save()
-        c.globalAlpha=between(4,4.25)*(1-between(5.3,5.85))
-        c.fillStyle=orange
-        const size=s*mix(1,2.4,build)
+        c.translate(x,y)
+        c.scale(s,s)
+        shimmer(c,art,t,between,false)
+        c.restore()
+      }
+      if(t>4 && t<5.9) {
+        c.save()
+        c.globalCompositeOperation='lighter'
         shapes.forEach(({from,to,left},i)=>{
-          const q=between(4+i*.065,5.48+i*.065)
-          const count=Math.max(from.length,Math.ceil(to.length/3))
-          for(let j=0;j<count;j++){
-            const p=from[Math.floor(j*from.length/count)]
-            const r=to[Math.floor(j*to.length/count)]
-            c.fillRect(mix(textX+(left+p[0])*s,x+r[0]*s,q),mix(textY+p[1]*s,y+r[1]*s,q)-Math.sin(q*Math.PI)*s*18,size,size)
+          const q=between(4.08+i*.055,5.45+i*.055)
+          const gather=smooth(clamp(q/.63))
+          const release=smooth(clamp((q-.63)/.37))
+          const focus=to[Math.floor(to.length*.5)]
+          const tx=x+focus[0]*s
+          const ty=y+focus[1]*s
+          const arc=Math.sin(q*Math.PI)*s*(32+i*5)
+          const intensity=Math.sin(q*Math.PI)
+          const lightX=mix(textX+(left+10)*s,tx,gather)
+          const lightY=mix(textY-17*s,ty,gather)-arc
+          c.globalAlpha=between(4,4.22)*(1-release)
+          c.fillStyle=cream
+          for(let j=0;j<from.length;j++){
+            const p=from[j]
+            const r=to[Math.floor(j*to.length/from.length)]
+            const dx=mix(textX+(left+p[0])*s,tx,gather)
+            const dy=mix(textY+p[1]*s,ty,gather)
+            const size=s*(1+.5*release)
+            c.fillRect(mix(dx,x+r[0]*s,release),mix(dy,y+r[1]*s,release)-arc,size,size)
           }
+          c.globalAlpha=intensity
+          glow(c,lightX,lightY,s*(14+28*intensity),'#ff972dcb')
+          art.dot(lightX,lightY,4*s*intensity,'#ffebbe')
         })
         c.restore()
       }
     }
-    if(t<5) return
+    if(t>3.8 && t<4.85) {
+      c.save()
+      c.translate(x,y)
+      c.scale(s,s)
+      shimmer(c,art,t,between,true)
+      c.restore()
+    }
+    if(t<4.85) return
     const px=mix(x,target.x,dock)
     const py=mix(y,target.y,dock)-Math.sin(dock*Math.PI)*s*44
     const scale=mix(s,target.size/128,dock)
@@ -188,9 +178,13 @@ function scene(c,shapes) {
     c.scale(scale,scale)
     if(t<10.85) {
       c.save()
-      c.globalAlpha=between(5.05,5.9)*(1-dissolve)
+      c.globalAlpha=between(4.85,5.56)*(1-dissolve)
       const speed=Math.sin(travel*Math.PI)
-      art.dot(0,144,82,'#09040270',7)
+      c.save()
+      c.translate(0,146)
+      c.scale(1,.135)
+      glow(c,0,0,107,'#100916ec')
+      c.restore()
       c.translate(0,144)
       c.rotate(pitch*(1-dock))
       c.translate(0,-144)
@@ -198,7 +192,20 @@ function scene(c,shapes) {
         const v=58+i*21
         art.path('M-80 '+v+'h-'+(speed*(42+i*24)),null,'#ffb652',2+i)
       }
-      art.ride((x-start)/s,Math.sin(t*15)*speed*2,.1*speed,1)
+      const beam=c.createLinearGradient(56,0,197,0)
+      beam.addColorStop(0,'#ffe8a58a')
+      beam.addColorStop(1,'#ffae3800')
+      art.path('M56 56 L197 24 L197 113 L56 68Z',beam)
+      art.ride((x-start+travel*w*.64)/s,Math.sin(t*15)*speed*2,.1*speed,1)
+      glow(c,60,60,24,'#fff7bdd9')
+      c.restore()
+    }
+    shimmer(c,art,t,between,true)
+    if(t<5.95) {
+      c.save()
+      c.globalCompositeOperation='lighter'
+      c.globalAlpha=between(4.85,5.25)*(1-between(5.25,5.95))
+      glow(c,0,105-146*between(4.85,5.95),99,'#ffa645be')
       c.restore()
     }
     if(t>9.25){
@@ -264,7 +271,10 @@ export function playIntro(replay=false) {
   if(!c) return
   const sound=get('sound')
   const skip=get('skip')
-  const hello=get('hello')
+  const landing=!get('welcome').hidden
+  const button=landing?host:assistant
+  const icon=button.querySelector('canvas')
+  const hello=get(landing?'welcome-hello':'hello')
   const events=new AbortController()
   const options={signal:events.signal}
   let audio,frame,start,time=0,w,h,target
@@ -280,10 +290,14 @@ export function playIntro(replay=false) {
     mute()
     dialog.close()
     document.body.classList.remove('in-film')
-    avatar(12)
+    avatar(12,icon)
     if(complete) greeting=setTimeout(dismiss,4200)
     else dismiss()
-    if(!complete) button.focus({preventScroll:true})
+    if(!complete) (landing?get('demo'):button).focus({preventScroll:true})
+  }
+  function locateButton() {
+    const rect=icon.getBoundingClientRect()
+    target={x:rect.left+rect.width/2,y:rect.top+rect.height/2,size:rect.width}
   }
   function layout() {
     w=dialog.clientWidth
@@ -292,13 +306,15 @@ export function playIntro(replay=false) {
     canvas.width=Math.round(w*ratio)
     canvas.height=Math.round(h*ratio)
     c.setTransform(ratio,0,0,ratio,0,0)
-    const rect=icon.getBoundingClientRect()
-    target={x:rect.left+rect.width/2,y:rect.top+rect.height/2,size:rect.width}
+    locateButton()
   }
   dialog.showModal()
   document.body.classList.add('in-film')
   layout()
+  c.fillStyle='#100b09'
+  c.fillRect(0,0,w,h)
   const render=scene(c,letterShapes())
+  let approaching=false
   function draw(now) {
     start??=now
     time=(now-start)/1000
@@ -307,13 +323,15 @@ export function playIntro(replay=false) {
       finish(true)
       const wave=now=>{
         const elapsed=(now-start)/1000
-        if(elapsed>=12 || reduced.matches || dialog.open || hello.hidden) return avatar(12)
-        avatar(elapsed)
+        if(elapsed>=12 || reduced.matches || dialog.open || hello.hidden) return avatar(12,icon)
+        avatar(elapsed,icon)
         requestAnimationFrame(wave)
       }
       wave(now)
       return
     }
+    // Web fonts can move the landing controls after the first layout.
+    if(!approaching && time>=9) { locateButton(); approaching=true }
     render(time,w,h,target)
     if(time>=9.7) dialog.classList.add('arrived')
     frame=requestAnimationFrame(draw)

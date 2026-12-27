@@ -20,6 +20,9 @@
   <link rel="modulepreload" href="/ui.js">
   <link rel="modulepreload" href="/dishes-meta.js">
   <link rel="modulepreload" href="/motion.js">
+  <link rel="modulepreload" href="/intro.js">
+  <link rel="modulepreload" href="/ribbon.js">
+  <link rel="modulepreload" href="/rider.js">
   <link rel="modulepreload" href="/discovery.js">
   <link rel="modulepreload" href="/fx.js">
   <link rel="modulepreload" href="/feast.js">
@@ -54,6 +57,12 @@
           </div>
         </header>
         <div class="spotlight frame">
+          <div class="welcome-guide">
+            <button id="meet-genie" aria-label="Meet Genie" aria-haspopup="dialog" aria-controls="how">
+              <canvas width="192" height="192" aria-hidden="true"></canvas>
+            </button>
+            <div hidden id="welcome-hello">Hey! What can I get done for you?</div>
+          </div>
           <div class="stage">
             <img id="cover" fetchpriority="high" src="/art/feast.jpg" alt="Paneer biryani with fresh mint">
             <div class="sparks" aria-hidden="true"></div>

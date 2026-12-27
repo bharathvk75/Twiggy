@@ -6,7 +6,7 @@ export function initDiscovery(openAuth, startDemo) {
   for (const close of document.querySelectorAll('.dismiss')) close.onclick = () => close.closest('dialog').close()
   $('#signin').onclick = () => openAuth(false)
   $('#join').onclick = () => openAuth(true)
-  $('#guide').onclick = $('#tour').onclick = () => $('#how').showModal()
+  $('#meet-genie').onclick = $('#guide').onclick = $('#tour').onclick = () => $('#how').showModal()
   $('#launch-demo').onclick = () => { $('#how').close(); startDemo() }
   $('#demo').onclick = () => startDemo()
   const dishes = [

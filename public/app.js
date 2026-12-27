@@ -93,12 +93,13 @@ function spiceDots(level) {
 }
 
 // API & Streaming
-async function api(path, body, method = body ? 'POST' : 'GET', onProgress) {
+async function api(path, body, method = body ? 'POST' : 'GET', onProgress, cancel) {
   const headers = body ? { 'Content-Type': 'application/json' } : {}
   if (path === '/chat') headers['X-Genie-Chat'] = chatId
   if (onProgress) headers.Accept = 'application/x-ndjson'
+  const timeout = AbortSignal.timeout(30000)
   const res = await fetch('/api' + path, {
-    method, headers, credentials: 'same-origin', signal: AbortSignal.timeout(30000),
+    method, headers, credentials: 'same-origin', signal: cancel ? AbortSignal.any([cancel,timeout]) : timeout,
     body: body ? JSON.stringify(body) : undefined
   })
   if (res.ok && onProgress && res.headers.get('content-type')?.includes('application/x-ndjson')) {
@@ -111,7 +112,7 @@ async function api(path, body, method = body ? 'POST' : 'GET', onProgress) {
   err.status = res.status
   throw err
 }
-const tool = (name, args = {}) => api('/tools/' + name, args)
+const tool = (name, args = {}, cancel) => api('/tools/' + name, args, 'POST', undefined, cancel)
 
 async function readReply(body, onProgress) {
   const reader = body.pipeThrough(new TextDecoderStream()).getReader()
@@ -425,7 +426,6 @@ async function enter(profile, cuisine = '') {
   $('#credentials').reset()
   $('#desk').hidden = $('nav').hidden = $('#account').hidden = false
   $('#welcome').hidden = true
-  playIntro()
   $('#scope').textContent = 'Open restaurants with matching dishes in ' + profile.city + '.'
   $('#location').textContent = 'Genie · ' + profile.city
   renderAddressBox(profile)
@@ -524,9 +524,11 @@ document.addEventListener('keydown', e => {
 })
 
 let previousPage = 'dashboard'
-let openingChat = false
+let openingChat = null
 function closeGenie() {
   if ($('#chat').hidden) return
+  // Only the read on opening can be cancelled. Cart edits and checkout still finish.
+  openingChat?.abort()
   cancelVoice()
   $('#chat').hidden = $('#chat-shade').hidden = true
   if (previousPage !== 'orders' && !$('.live-order')) events?.close()
@@ -580,8 +582,8 @@ function navigate(page) {
     if (page === 'orders') await orders()
     if (page === 'basket') await loadCart()
     if (page === 'chat') {
-      openingChat = true
-      try { await loadCart() } finally { openingChat = false }
+      openingChat = new AbortController()
+      try { await loadCart(openingChat.signal) } finally { openingChat = null }
     }
   })
 }
@@ -766,10 +768,12 @@ function renderCart(cart) {
   }
   for (const issue of cart.issues) content.append(node('p', issue, 'issue'))
 }
-async function loadCart() {
+async function loadCart(cancel) {
   try {
-    renderCart((await tool('view_cart')).cart)
+    const {cart} = await tool('view_cart', {}, cancel)
+    if (!cancel?.aborted) renderCart(cart)
   } catch (err) {
+    if (cancel?.aborted) return
     app.cart = null
     refreshSplit(0)
     clearConfirmation()
@@ -1558,5 +1562,8 @@ perform('Opening Twiggy…', async () => {
   } catch (error) {
     if (!app.profile) signOut()
     if (error.status !== 401) throw error
+  } finally {
+    // Choose the visible landing page or restored account only on initial load.
+    playIntro()
   }
 })

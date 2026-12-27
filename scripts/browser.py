@@ -71,6 +71,17 @@ with sync_playwright() as p:
             ready()
             page.get_by_role("button",name=name,exact=True).click()
         try:
+            expect(page.locator("#opening")).to_be_visible()
+            if width == 390:
+                expect(page.locator("#welcome-hello")).to_be_visible(timeout=18000)
+                page.locator("#meet-genie").click()
+                expect(page.locator("#how")).to_be_visible()
+                page.keyboard.press("Escape")
+            elif width == 320:
+                page.locator("#skip").click()
+            else:
+                page.keyboard.press("Escape")
+            expect(page.locator("#opening")).not_to_be_visible()
             expect(page.locator("#demo")).to_be_visible()
             shot("welcome")
             page.locator("#next").click()
@@ -84,10 +95,8 @@ with sync_playwright() as p:
             expect(page.locator("#how")).to_be_visible()
             page.keyboard.press("Escape")
             page.locator("#demo").click()
-            expect(page.locator("#opening")).to_be_visible()
-            page.keyboard.press("Escape")
-            expect(page.locator("#opening")).not_to_be_visible()
             expect(page.locator("#dashboard")).to_be_visible()
+            expect(page.locator("#opening")).not_to_be_visible()
             ready()
             shot("dashboard")
             page.locator("#compare").click()
