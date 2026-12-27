@@ -4,6 +4,8 @@ The signed-in portal weights the project and walkthrough equally. Use this as a 
 
 ## A 15–20 minute path
 
+The first sign-in in a tab includes a 12-second introduction. Use **Skip intro** or Escape to go straight to Home. With motion enabled, **Profile → Replay Genie intro** plays it again. The helmeted rider in the lower right opens Ask Genie. Sound effects are opt-in.
+
 |Time|Show|Explain|
 |---|---|---|
 |0–2 min · auth/data 10|Select Try instant demo. Rotate the featured menu and open Ask Genie at bottom right. Minimize it and open Profile, then src/auth.ts and src/seed.ts.|A random session maps to one user. The browser never chooses the cart owner. CSV mirrors and JSON IDs, counts and parents are checked. R001 has 25 dishes.|

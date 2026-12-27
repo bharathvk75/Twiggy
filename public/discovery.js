@@ -68,6 +68,18 @@ export function initDiscovery(openAuth, startDemo) {
   }
   $('#back').onclick = () => move(-1)
   $('#forward').onclick = () => move(1)
+  let touchX
+  rail.addEventListener('pointerdown', e => { touchX = e.clientX })
+  rail.addEventListener('pointercancel', () => { touchX = undefined })
+  rail.addEventListener('pointerup', e => {
+    const distance = touchX - e.clientX
+    touchX = undefined
+    if (Math.abs(distance) < 45) return
+    move(Math.sign(distance))
+    const cancelTap = event => { event.preventDefault(); event.stopPropagation() }
+    rail.addEventListener('click', cancelTap, {capture:true, once:true})
+    setTimeout(() => rail.removeEventListener('click',cancelTap,true),350)
+  })
 }
 
 export function compareDishes(app, inspect) {

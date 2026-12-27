@@ -3,6 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Compare dishes, plan a group meal and order by voice with Twiggy Genie. Explore a simulated delivery across six Indian cities.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Twiggy Genie — Your cravings, granted">
+  <meta property="og:description" content="Find a meal, change your mind and stay on budget. Try the interactive food delivery demo.">
+  <meta property="og:url" content="https://twiggy-ep7b.onrender.com/">
+  <meta property="og:image" content="https://twiggy-ep7b.onrender.com/preview.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Twiggy Genie and a bowl of paneer biryani">
+  <meta name="twitter:card" content="summary_large_image">
   <title>Twiggy Genie — Food delivery</title>
   <meta name="theme-color" content="#090a09">
   <link rel="icon" href="/mark.svg">
@@ -18,13 +28,16 @@
   <link rel="stylesheet" href="/motion.css">
   <link rel="stylesheet" href="/feast.css">
   <script type="module" src="/app.js"></script>
+  <link rel="stylesheet" href="/polish.css">
 </head>
 <body>
-  <div hidden id="opening" aria-hidden="true">
-    <div class="intro-art"><img src="/mark.svg" width="116" height="116" alt=""><div class="starburst"></div></div>
-    <strong>Twiggy <em>Genie</em></strong>
-    <span>✧ &nbsp; Made for the holidays &nbsp; ✧</span>
-  </div>
+  <dialog id="opening" aria-label="Meet Genie">
+    <canvas aria-hidden="true"></canvas>
+    <div class="film-controls">
+      <button id="sound" aria-pressed="false">Sound off</button>
+      <button id="skip">Skip intro</button>
+    </div>
+  </dialog>
   <div id="theme-wipe" aria-hidden="true"></div>
 
   <p id="notice" role="alert"></p>
@@ -135,9 +148,10 @@
       </header>
 
       <button id="ask-genie" data-page="chat" aria-controls="chat" aria-expanded="false" aria-label="Ask Genie">
-        <svg width="26" height="26" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M13 3Q14 15 26 16Q14 17 13 29Q12 17 0 16Q12 15 13 3M25 0Q26 6 32 7Q26 8 25 14Q24 8 18 7Q24 6 25 0"/></svg>
+        <canvas width="192" height="192" aria-hidden="true"></canvas>
         <span>Ask Genie</span>
       </button>
+      <div hidden id="hello">Hey! What can I get done for you?</div>
       <div id="chat-shade" hidden></div>
       <!-- Workspace Grid: Editorial Canvas + Persistent Receipt Rail -->
       <div class="desk-body">
@@ -541,6 +555,7 @@
       <p role="alert" id="settings-error"></p>
       <button class="btn-gold">Save profile</button>
     </form>
+    <button class="link" id="replay">Replay Genie intro</button>
     <button class="link" id="logout">Sign out</button>
   </dialog>
 

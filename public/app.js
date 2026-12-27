@@ -1,3 +1,4 @@
+import { playIntro } from './intro.js'
 import { initFeast, refreshSplit } from './feast.js'
 import { initMotion, mountWheel } from './motion.js'
 import { initDiscovery, compareDishes } from './discovery.js'
@@ -424,6 +425,7 @@ async function enter(profile, cuisine = '') {
   $('#credentials').reset()
   $('#desk').hidden = $('nav').hidden = $('#account').hidden = false
   $('#welcome').hidden = true
+  playIntro()
   $('#scope').textContent = 'Open restaurants with matching dishes in ' + profile.city + '.'
   $('#location').textContent = 'Genie · ' + profile.city
   renderAddressBox(profile)
@@ -474,6 +476,7 @@ initDiscovery(signup => {
   })
   await enter(response.profile, cuisine)
 }))
+bind('#replay', () => { modal.close(); playIntro(true) })
 bind('#logout', () => perform('Signing out…', async () => { await api('/logout', {}); signOut() }))
 
 function editProfile() {
@@ -517,10 +520,11 @@ bind('#basket-backdrop', () => setDrawer(false))
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape' || $('dialog[open]')) return
   if ($('.drawer-open')) setDrawer(false)
-  else if (!$('#chat').hidden && !app.busy) closeGenie()
+  else if (!$('#chat').hidden && (!app.busy || openingChat)) closeGenie()
 })
 
 let previousPage = 'dashboard'
+let openingChat = false
 function closeGenie() {
   if ($('#chat').hidden) return
   cancelVoice()
@@ -533,7 +537,7 @@ function closeGenie() {
   $('#ask-genie').focus({ preventScroll: true })
 }
 for (const id of ['#minimize', '#chat-shade']) bind(id, () => {
-  if (!app.busy) closeGenie()
+  if (!app.busy || openingChat) closeGenie()
 })
 
 // Navigation
@@ -574,7 +578,11 @@ function navigate(page) {
     if (page === 'dashboard') await loadDashboard()
     if (page === 'explore') await search()
     if (page === 'orders') await orders()
-    if (page === 'basket' || page === 'chat') await loadCart()
+    if (page === 'basket') await loadCart()
+    if (page === 'chat') {
+      openingChat = true
+      try { await loadCart() } finally { openingChat = false }
+    }
   })
 }
 for (const tab of document.querySelectorAll('[data-page]')) tab.onclick = () => navigate(tab.dataset.page)
@@ -936,7 +944,7 @@ function renderReply(reply, block) {
     block.append(group('approval-gate',
       node('span', reply.kind === 'confirm_again' ? 'Second confirmation required (> ₹2,000)' : 'Human approval required', 'gate-label'),
       receipt(reply.preview.cart),
-      node('p', 'Expires at ' + expiry, 'small'),
+      node('p', 'This quote expires at ' + expiry + '. Review the total before confirming.', 'small'),
       actions))
   }
   if (reply.order) {

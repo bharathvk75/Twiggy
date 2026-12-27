@@ -23,9 +23,12 @@ Prefer to speak? Tap the mic in a supported browser. You can check and edit what
 - **Cart Rescue** helps when dinner goes over budget. Try it with one serving of D0001 and a ₹300 limit. Review the suggested swap, then decide whether to apply it.
 - **Compare dishes** shows how much of your budget is left as you change the serving count from one to six. You can experiment without changing the cart.
 - **Plan a feast** finds options for a group of 2–10. Compare price, delivery time and ratings, then use **Split the bill** to see each person’s share.
-- **Home loads menus in small batches.** The dish wheel stays in place during a refresh, the holiday banner fades into the menu, and the skippable logo intro plays once per tab.
+- **Meet Genie on the way in.** On your first sign-in or demo in a tab, the ribbon unfolds into a road and Genie rides down to the chat button. Tap **Sound off** to hear the effects, **Skip intro** to go straight to the menu, or **Replay Genie intro** in Profile to watch again. Reduced motion skips the film.
+- **Home loads menus in small batches.** The dish wheel stays in place during a refresh and the holiday banner fades into the menu.
 
 ## Screenshots and project notes
+
+[Genie on the road](evidence/rider.png) · [Assistant greeting](evidence/greeting.png) · [Link preview](public/preview.jpg)
 
 [Architecture](ARCHITECTURE.md) · [Tool contract](CONTRACT.md) · [Requirement evidence](TRACEABILITY.md) · [Walkthrough and submission](WALKTHROUGH.md) · [Independent review packet](REVIEW.md)
 
@@ -123,6 +126,8 @@ Run `npm run feasibility` for [independent checks](evidence/feasibility.md) of t
 During early evaluation, #7 and #35 got Peanut Chikki for dinner. The first ranking favored rating over the type of meal. Dinner and lunch now exclude dessert-only restaurants. The rerun selected Idli Sambar (Combo) and Jeera Rice. Additional adversarial review found a spoken gluten exclusion could be forgotten across a clarification. Genie now saves parsed limits before asking and has a regression for that sequence.
 
 ## Feature status and AI usage log
+
+Codex helped draw and animate the Genie rider in Canvas, add optional synthesized sound effects, adjust responsive layouts and exercise the intro in Chrome.
 
 Codex assisted with the group planner, holiday UI, split calculation, local feasibility diagnostic and automated checks. The menu artwork includes a generated biryani hero. The diagnostic reads the supplied dataset and uses an isolated local server. Its control orders do not contribute to task success.
 

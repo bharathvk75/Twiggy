@@ -6,26 +6,6 @@ const ease = 'cubic-bezier(.18,.82,.2,1)'
 const hues = ['#893315','#225039','#782738','#653214','#343153','#72301a','#204243','#783b22']
 
 export function initMotion() {
-  const opening = $('#opening')
-  const finish = () => opening.remove()
-  let seen = false
-  try {
-    seen = sessionStorage.getItem('twiggy-intro') === 'seen'
-    sessionStorage.setItem('twiggy-intro','seen')
-  } catch {}
-  if (reduced.matches || seen) finish()
-  else {
-    opening.hidden = false
-    for (let i = 0; i < 12; i++) {
-      const star = node('i', i % 3 ? '✦' : '❄')
-      star.style.setProperty('--angle', i * 30 + 'deg')
-      $('.starburst').append(star)
-    }
-    opening.onclick = finish
-    opening.addEventListener('animationend', e => { if (e.target === opening) finish() })
-    document.addEventListener('keydown', finish, {once: true})
-    setTimeout(finish, 1800)
-  }
   const now = new Date()
   const december = now.getMonth() === 11
   const holiday = december || (now.getMonth() === 0 && now.getDate() <= 7)
@@ -33,9 +13,8 @@ export function initMotion() {
     const year = now.getFullYear() + Number(december)
     const label = node('span', '❄  Holiday menu   ·   ✧  ' + year, 'season')
     $('.hero-left').prepend(label)
-    opening.lastElementChild.textContent = '❄   Merry Christmas   ·   Happy ' + year + '   ✧'
     for (const brand of document.querySelectorAll('.brand')) brand.append(node('i', '✧', 'glint'))
-  } else if (opening.isConnected) opening.lastElementChild.textContent = '✦   Your cravings, granted.'
+  }
   document.addEventListener('toggle', e => {
     if (reduced.matches || !e.target.matches('details[open]')) return
     for (const child of e.target.querySelectorAll(':scope > :not(summary)')) {
