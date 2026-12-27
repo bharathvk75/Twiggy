@@ -47,3 +47,8 @@ This file tracks all features built **beyond the core mandatory contract** (M1�
 
 ### 8. Group dining and bill splitting
 Home → Plan a feast compares current menus for up to ten people. Split the bill distributes every rupee. Guest preferences apply only to the planner. See [local verification](../AUDIT.md).
+
+
+## More screenshots
+
+[Ribbon](../evidence/ribbon.png) · [Genie appearing](../evidence/shimmer.png) · [Greeting](../evidence/greeting.png) · [Chat](../evidence/genie.png) · [Holiday menu](../evidence/holiday.png)

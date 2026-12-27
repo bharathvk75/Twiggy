@@ -1,6 +1,6 @@
 # Twiggy Genie
 
-I built Twiggy to try ordering dinner the way I’d text a friend. Pick a dish, change your mind, then check the total before you say yes.
+I built Twiggy to make ordering dinner feel like texting a friend. Pick a dish, change your mind and check the total before you say yes.
 
 **[Try the live demo](https://twiggy-ep7b.onrender.com/)** · [Architecture](ARCHITECTURE.md) · [Testing and MCP](docs/testing.md)
 
@@ -10,11 +10,13 @@ I built Twiggy to try ordering dinner the way I’d text a friend. Pick a dish, 
 
 Watch the intro or press **Skip intro**. Choose **Try instant demo** for a fresh vegetarian profile in Bengaluru with a ₹1,000 budget. No password needed. Open **Ask Genie** and send `add D0001`, then `make it two`. Check the new total and type `yes` to place a simulated order.
 
-For repeat sign-ins, create an account with a test email, a unique 10–128 character password and a fictional address. The public demo uses temporary storage, so a restart can clear it. No payments or real deliveries take place.
+For repeat sign-ins, create an account with a test email, a unique 10–128 character password and a fictional address. All orders are simulated. No payments or real deliveries take place.
+
+> **Demo storage** — Twiggy uses SQLite. The free Render instance can lose accounts, carts and orders when it sleeps, restarts or redeploys. The menu reloads from the supplied dataset.
 
 ## Run locally
 
-Use Node.js 24.13 and npm 11. From the project folder, run
+Use Node.js 24.13 and npm 11. Run these commands from the project folder.
 
 ```sh
 npm ci --ignore-scripts
@@ -40,7 +42,7 @@ Open [localhost on port 3000](http://127.0.0.1:3000). The defaults work without 
 | --- | --- | --- |
 | ![Comparing servings](evidence/compare.png) | ![Lower-cost swaps](evidence/cart-rescue.png) | ![Group meal options](evidence/feast.png) |
 
-[Explore](evidence/explore.png) · [Split the bill](evidence/split.png) · [Track an order](evidence/orders.png)
+[Desktop home](evidence/home.png) · [Phone](evidence/phone.png) · [Explore](evidence/explore.png) · [Split the bill](evidence/split.png) · [Track an order](evidence/orders.png)
 
 ## Project status
 
