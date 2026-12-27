@@ -4,7 +4,7 @@ The signed-in portal weights the project and walkthrough equally. Use this as a 
 
 ## A 15–20 minute path
 
-The first sign-in in a tab includes a 12-second introduction. Use **Skip intro** or Escape to go straight to Home. With motion enabled, **Profile → Replay Genie intro** plays it again. The helmeted rider in the lower right opens Ask Genie. Sound effects are opt-in.
+The intro plays once per tab before the landing page. Watch it or choose **Skip intro**. **Meet Genie** explains the demo. After sign-in, the same rider opens **Ask Genie**. Use **Profile → Replay Genie intro** to watch it again. Sound is optional and reduced motion skips playback.
 
 |Time|Show|Explain|
 |---|---|---|
@@ -49,7 +49,7 @@ Cart Rescue suggests a cheaper swap, and the group planner compares shared meals
 - [x] GitHub lists [Twiggy](https://github.com/bharathvk75/Twiggy) as public. It was created on 25 December 2026 at 10:53 IST, after the [21 December unlock](https://acciojob.com/aiopen/rules).
 - [x] Gitleaks 8.30.1 reported no findings across the 53 commits through bc1d8be and its tracked snapshot. This is a detection check, not a guarantee.
 - [x] README, environment example, test access, AI usage log, architecture, tool contract and sample results are linked from the repository.
-- [x] The [public demo](https://twiggy-ep7b.onrender.com/) opened in fresh Chrome sessions. The live SDK client exercised all eight tools. See the [release checks](README.md#verification-and-measured-results).
+- [x] The [public demo](https://twiggy-ep7b.onrender.com/) opened in fresh Chrome sessions. The live SDK client exercised all eight tools. See the [release checks](docs/testing.md#verification-and-measured-results).
 - [ ] Verify the deadline in the candidate dashboard. The [event page](https://acciojob.com/aiopen) spans 21–27 December for the build and walkthrough. The [rules](https://acciojob.com/aiopen/rules) list 26 December at 11:59 PM for submission. The first local commit was on 25 December, so the history does not span five days.
 - [ ] Check service availability through 31 January. The live database is ephemeral. Use a mounted volume for persistence and verify it across a restart before relying on retained data.
 - [ ] Rehearse the walkthrough in your own words. Explain which code AI helped write, how each tool is authorized and why the five inventory misses remain. Review the supplied dataset terms before making any distribution attestation.

@@ -1,6 +1,6 @@
 # Twiggy Genie · Round 2 evaluator review
 
-> Historical review. The [27 December deployment checks](README.md#verification-and-measured-results) supersede the earlier live status below.
+> Historical review. The [27 December deployment checks](docs/testing.md#verification-and-measured-results) supersede the earlier live status below.
 
 26 December 2026 · Provisional local project score **88/100**, including **0 live bonus points credited**. This is a review against the supplied brief and [traceability matrix](TRACEABILITY.md). It does not predict placement, hidden-test performance, eligibility or the separately weighted walkthrough.
 
