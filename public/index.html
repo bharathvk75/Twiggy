@@ -37,7 +37,6 @@
   <dialog id="opening" aria-label="Meet Genie">
     <canvas aria-hidden="true"></canvas>
     <div class="film-controls">
-      <button id="sound" aria-pressed="false">Sound off</button>
       <button id="skip">Skip intro</button>
     </div>
   </dialog>
@@ -47,6 +46,12 @@
   <p id="loading" role="status" class="visually-hidden"></p>
   <main>
     <section id="welcome" hidden>
+      <div class="welcome-guide">
+        <button id="meet-genie" aria-label="Meet Genie" aria-haspopup="dialog" aria-controls="how">
+          <canvas width="192" height="192" aria-hidden="true"></canvas>
+        </button>
+        <div hidden id="welcome-hello">Hey! What can I get done for you?</div>
+      </div>
       <div class="scene">
         <header class="landing-bar frame">
           <div class="brand"><img src="/mark.svg" width="46" height="46" alt=""> <span>Twiggy <em>Genie</em></span></div>
@@ -57,12 +62,6 @@
           </div>
         </header>
         <div class="spotlight frame">
-          <div class="welcome-guide">
-            <button id="meet-genie" aria-label="Meet Genie" aria-haspopup="dialog" aria-controls="how">
-              <canvas width="192" height="192" aria-hidden="true"></canvas>
-            </button>
-            <div hidden id="welcome-hello">Hey! What can I get done for you?</div>
-          </div>
           <div class="stage">
             <img id="cover" fetchpriority="high" src="/art/feast.jpg" alt="Paneer biryani with fresh mint">
             <div class="sparks" aria-hidden="true"></div>
@@ -142,6 +141,7 @@
         </nav>
 
         <div class="mast-right">
+          <button hidden id="exit-demo" type="button">Exit demo</button>
           <button type="button" id="cart-drawer-btn" class="btn-gold-sm mast-table-btn" aria-controls="basket" aria-expanded="false">
             <span aria-hidden="true">◉</span>
             <span id="mast-table-label">Cart · 0</span>

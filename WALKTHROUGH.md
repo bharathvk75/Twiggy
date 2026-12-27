@@ -4,7 +4,7 @@ The signed-in portal weights the project and walkthrough equally. Use this as a 
 
 ## A 15–20 minute path
 
-The intro plays once per tab before the landing page. Watch it or choose **Skip intro**. **Meet Genie** explains the demo. After sign-in, the same rider opens **Ask Genie**. Use **Profile → Replay Genie intro** to watch it again. Sound is optional and reduced motion skips playback.
+The silent intro plays once per tab before the landing page. Watch it or choose **Skip intro**. **Meet Genie** explains the demo. After sign-in, the same rider opens **Ask Genie**. Use **Profile → Replay Genie intro** to watch it again. Reduced motion skips playback. Refresh or choose **Exit demo** to leave a guest session.
 
 |Time|Show|Explain|
 |---|---|---|

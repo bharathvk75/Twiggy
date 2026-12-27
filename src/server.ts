@@ -1,7 +1,7 @@
 import express, {type Request,type Response,type NextFunction} from 'express'
 import { DatabaseSync } from 'node:sqlite'
 import { createServer } from 'node:http'
-import { createHash } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import { z } from 'zod'
 import { seed } from './seed.ts'
@@ -17,9 +17,17 @@ import { initAudit, logAudit, listAudit } from './audit.ts'
 function bearer(req:Request) {
   return req.get('authorization')?.match(/^Bearer ([\w-]{43})$/i)?.[1]??''
 }
+// The per-page selector is not a credential. Only its HttpOnly cookie authorizes a guest.
+function sessionCookie(req:Request) {
+  const demo=req.get('X-Twiggy-Demo')??req.query.demo
+  if(demo===undefined) return 'twiggy'
+  if(typeof demo!=='string'||!/^[a-f0-9-]{36}$/.test(demo)) throw new Failure('INVALID','Invalid demo session.',400)
+  return 'guest_'+demo
+}
 function credential(req:Request) {
   if(req.get('authorization')||req.path.toLowerCase().startsWith('/mcp')) return bearer(req)
-  return req.get('cookie')?.match(/(?:^|;\s*)twiggy=([\w-]{43})(?:;|$)/)?.[1]??''
+  const prefix=sessionCookie(req)+'='
+  return req.get('cookie')?.split(';').map(x=>x.trim()).find(x=>x.startsWith(prefix))?.slice(prefix.length)??''
 }
 function limits() {
   const buckets=new Map<string,number>()
@@ -77,6 +85,13 @@ export function start(port=0,path=':memory:',host='127.0.0.1',origin?:string,tru
   app.post('/api/eval/token',(req,res)=>{
     limit('eval:'+req.ip,100)
     res.json(auth.fresh(db,req.body))
+  })
+  app.post('/api/demo',(req,res)=>{
+    limit('auth:'+req.ip,20)
+    const demo=randomUUID()
+    const {token}=auth.fresh(db,{city:'Bengaluru',diet:'veg',allergens:[],budget:1000})
+    const {profile}=auth.current(db,token)
+    res.cookie('guest_'+demo,token,cookieSettings).json({profile,demo})
   })
   for (const action of ['signup','login'] as const) app.post('/api/'+action,async(req,res)=>{
     limit('auth:'+req.ip,20)
@@ -194,12 +209,12 @@ export function start(port=0,path=':memory:',host='127.0.0.1',origin?:string,tru
     res.once('close',()=>{clearInterval(heartbeat);streams.delete(res)})
     publish()
   })
-  app.post('/api/logout',(_req,res)=>{
+  app.post('/api/logout',(req,res)=>{
     const {user}=auth.current(db,res.locals.token)
     clearContext(user)
     invalidatePreview(db,user)
     auth.logout(db,res.locals.token)
-    res.clearCookie('twiggy',cookieSettings).json({ok:true})
+    res.clearCookie(sessionCookie(req),cookieSettings).json({ok:true})
   })
   app.post('/api/chat/reset',(_req,res)=>{
     const {user}=auth.current(db,res.locals.token)

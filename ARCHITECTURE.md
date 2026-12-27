@@ -36,6 +36,8 @@ For durable storage, the smallest change is to mount a persistent disk and set `
 
 ## State and identity
 
+Each `POST /api/demo` creates an isolated guest. The browser keeps a random guest selector only in page memory. A separate HttpOnly cookie authenticates that guest. Refresh discards the selector and attempts logout, so the next page only restores a registered login. Leaving a demo does not erase historical order records from SQLite.
+
 |Table|Key and purpose|
 |---|---|
 |restaurants, dishes|Immutable source IDs. The dish parent is a foreign key. Typed catalog attributes live in JSON, validated on seed and read. Catalog updates revoke affected previews.|

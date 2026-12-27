@@ -92,9 +92,19 @@ function spiceDots(level) {
   return 'Spice ' + '●'.repeat(n) + '○'.repeat(5 - n)
 }
 
+// Keep the guest selector only in this document. A reload should restore real logins only.
+let demoId = ''
+window.addEventListener('pagehide', () => {
+  if (!demoId) return
+  fetch('/api/logout',{method:'POST',keepalive:true,headers:{'X-Twiggy-Demo':demoId}}).catch(()=>{})
+})
+window.addEventListener('pageshow', event => {
+  if (event.persisted && demoId) location.reload()
+})
 // API & Streaming
 async function api(path, body, method = body ? 'POST' : 'GET', onProgress, cancel) {
   const headers = body ? { 'Content-Type': 'application/json' } : {}
+  if (demoId) headers['X-Twiggy-Demo'] = demoId
   if (path === '/chat') headers['X-Genie-Chat'] = chatId
   if (onProgress) headers.Accept = 'application/x-ndjson'
   const timeout = AbortSignal.timeout(30000)
@@ -226,6 +236,8 @@ function switchAuth(signup) {
   if (signup) mountFields($('#signup-fields'))
 }
 function signOut() {
+  demoId = ''
+  $('#exit-demo').hidden = true
   events?.close()
   messageInput.value = ''
   setDrawer(false)
@@ -470,13 +482,13 @@ initDiscovery(signup => {
   $('#auth-error').textContent = ''
   $('#auth').showModal()
 }, cuisine => perform('Preparing your demo…', async () => {
-  const response = await api('/signup', {
-    email: 'demo-' + randomId() + '@example.com', password: randomId(),
-    city: 'Bengaluru', address: 'City centre', diet: 'veg', allergens: [], budget: 1000
-  })
+  const response = await api('/demo', {})
+  demoId = response.demo
+  $('#exit-demo').hidden = false
   await enter(response.profile, cuisine)
 }))
 bind('#replay', () => { modal.close(); playIntro(true) })
+bind('#exit-demo', () => $('#logout').click())
 bind('#logout', () => perform('Signing out…', async () => { await api('/logout', {}); signOut() }))
 
 function editProfile() {
@@ -1119,24 +1131,28 @@ function setVoiceStage(mode, label, sub, stream) {
       voiceAudioCtx = new Ctx()
       const src = voiceAudioCtx.createMediaStreamSource(stream)
       const analyser = voiceAudioCtx.createAnalyser()
-      analyser.fftSize = 128
+      voiceAudioCtx.resume().catch(() => {})
+      analyser.fftSize = 1024
       src.connect(analyser)
       const wave = new Uint8Array(analyser.fftSize)
       const tick = () => {
         if (stage.hidden) return
         analyser.getByteTimeDomainData(wave)
-        const step = Math.max(1, Math.floor(wave.length / bars.length))
-        for (let i = 0; i < bars.length; i++) {
-          let peak = 0
-          for (let j = 0; j < step; j++) peak = Math.max(peak, Math.abs((wave[i * step + j] - 128) / 128))
-          bars[i].style.height = Math.max(4, Math.min(36, Math.round(4 + peak * 96))) + 'px'
-        }
+        let energy = 0
+        for (const sample of wave) energy += ((sample-128)/128)**2
+        const rms = Math.sqrt(energy/wave.length)
+        const level = Math.min(1,Math.log1p(rms*80)/3)
+        const bar = bars.shift()
+        bar.style.height = Math.round(4+level*34)+'px'
+        bar.parentNode.append(bar)
+        bars.push(bar)
         voiceFrame = requestAnimationFrame(tick)
       }
       tick()
       return
     } catch {}
   }
+  if (mode === 'listening') return
   let t = 0
   const pulse = () => {
     if (stage.hidden) return
@@ -1275,13 +1291,8 @@ bind('#voice-in', async () => {
   }
   activeRec = rec
   rec.lang = 'en-IN'
-  rec.maxAlternatives = 3
-  if ('phrases' in rec && window.SpeechRecognitionPhrase) {
-    try {
-      rec.phrases = ['biryani','masala dosa','paneer','idli','chole','jain','peanut','gluten','tree nut','rupees']
-        .map(word => new window.SpeechRecognitionPhrase(word, 2))
-    } catch { /* Contextual recognition is optional. */ }
-  }
+  // Some browsers expose phrases but reject the whole recording when hints are supplied.
+  rec.maxAlternatives = 5
   rec.interimResults = true
   setVoiceStage('listening', 'Listening…', 'Speak your order', micStream)
   let finalTranscript = ''
@@ -1303,7 +1314,10 @@ bind('#voice-in', async () => {
       release(micStream)
       try { rec.stop() } catch {}
       hideVoiceStage()
-      const options = event.results.length === 1 ? Array.from(event.results[0]).slice(1).map(x=>x.transcript.trim()) : []
+      const parts = Array.from(event.results, result => result[0].transcript.trim())
+      const options = Array.from(event.results).flatMap((result,i) =>
+        Array.from(result).slice(1).map(choice => parts.map((part,j) =>
+          i===j ? choice.transcript.trim() : part).join(' '))).slice(0,4)
       voiceText(spoken, [...new Set(options)].filter(x=>x && x!==spoken))
     }
   }
@@ -1312,7 +1326,7 @@ bind('#voice-in', async () => {
     const code = event?.error
     if (code === 'aborted') return
     if (micStream) { for (const t of micStream.getTracks()) t.stop(); micStream = null }
-    if (['network', 'service-not-allowed', 'no-speech'].includes(code)) {
+    if (['network', 'service-not-allowed', 'no-speech', 'phrases-not-supported'].includes(code)) {
       preferLocalVoice = true
       activeRec = null
       try { rec.abort() } catch {}
@@ -1529,7 +1543,7 @@ function watchOrders() {
   if (!window.EventSource || (events && events.readyState !== EventSource.CLOSED)) return
   const history = $('#history')
   const status = $('#updates')
-  const stream = new EventSource('/api/orders/events')
+  const stream = new EventSource('/api/orders/events' + (demoId ? '?demo=' + encodeURIComponent(demoId) : ''))
   events = stream
   stream.onmessage = event => {
     if (events !== stream || stream.readyState === EventSource.CLOSED) return

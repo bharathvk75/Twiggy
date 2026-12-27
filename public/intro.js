@@ -230,32 +230,6 @@ function scene(c,shapes) {
 }
 
 
-// Short, opt-in sound effects. Closing or skipping tears down the synth.
-function effects(ctx,elapsed) {
-  function sweep(at,duration,first,last,level,type='sine') {
-    if (at+duration<=elapsed) return
-    const delay=Math.max(0,elapsed-at)
-    const start=ctx.currentTime+Math.max(0,at-elapsed)
-    const end=start+duration-delay
-    const oscillator=ctx.createOscillator()
-    const volume=ctx.createGain()
-    oscillator.type=type
-    oscillator.frequency.setValueAtTime(first*(last/first)**(delay/duration),start)
-    oscillator.frequency.exponentialRampToValueAtTime(last,end)
-    volume.gain.setValueAtTime(.0001,start)
-    volume.gain.exponentialRampToValueAtTime(level,Math.min(start+.035,end))
-    volume.gain.exponentialRampToValueAtTime(.0001,end)
-    oscillator.connect(volume).connect(ctx.destination)
-    oscillator.start(start)
-    oscillator.stop(end)
-  }
-  sweep(.28,.32,210,740,.075)
-  sweep(2.1,1.8,90,400,.026,'triangle')
-  for(let i=0;i<5;i++) sweep(4.32+i*.17,.52,1050+i*150,2200,.014)
-  sweep(6,3.6,93,490,.055,'triangle')
-  sweep(10.55,.44,940,1120,.05)
-}
-
 export function playIntro(replay=false) {
   if(reduced.matches || dialog.open) return
   if(!replay) {
@@ -269,7 +243,6 @@ export function playIntro(replay=false) {
   dismiss()
   const c=canvas.getContext('2d')
   if(!c) return
-  const sound=get('sound')
   const skip=get('skip')
   const landing=!get('welcome').hidden
   const button=landing?host:assistant
@@ -277,17 +250,10 @@ export function playIntro(replay=false) {
   const hello=get(landing?'welcome-hello':'hello')
   const events=new AbortController()
   const options={signal:events.signal}
-  let audio,frame,start,time=0,w,h,target
-  function mute() {
-    audio?.close()
-    audio=null
-    sound.textContent='Sound off'
-    sound.setAttribute('aria-pressed','false')
-  }
+  let frame,start,time=0,w,h,target
   function finish(complete=false) {
     cancelAnimationFrame(frame)
     events.abort()
-    mute()
     dialog.close()
     document.body.classList.remove('in-film')
     avatar(12,icon)
@@ -337,15 +303,6 @@ export function playIntro(replay=false) {
     frame=requestAnimationFrame(draw)
   }
   dialog.classList.remove('arrived')
-  sound.hidden=!window.AudioContext
-  sound.addEventListener('click',()=>{
-    if(audio) return mute()
-    audio=new AudioContext()
-    audio.resume().catch(mute)
-    effects(audio,time)
-    sound.textContent='Sound on'
-    sound.setAttribute('aria-pressed','true')
-  },options)
   skip.addEventListener('click',()=>finish(),options)
   dialog.addEventListener('cancel',e=>{e.preventDefault();finish()},options)
   reduced.addEventListener('change',()=>finish(),options)

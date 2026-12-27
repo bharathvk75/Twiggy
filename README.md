@@ -10,7 +10,7 @@ I built Twiggy to make ordering dinner feel like texting a friend. Pick a dish, 
 
 Watch the intro or press **Skip intro**. Choose **Try instant demo** for a fresh vegetarian profile in Bengaluru with a ₹1,000 budget. No password needed. Open **Ask Genie** and send `add D0001`, then `make it two`. Check the new total and type `yes` to place a simulated order.
 
-For repeat sign-ins, create an account with a test email, a unique 10–128 character password and a fictional address. All orders are simulated. No payments or real deliveries take place.
+**Exit demo** or refresh to return to the welcome page. Each demo starts fresh. To keep your cart across visits, create an account with a test email, a unique 10–128 character password and a fictional address. All orders are simulated. No payments or real deliveries take place.
 
 > **Demo storage** — Twiggy uses SQLite. The free Render instance can lose accounts, carts and orders when it sleeps, restarts or redeploys. The menu reloads from the supplied dataset.
 

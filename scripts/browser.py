@@ -12,6 +12,8 @@ with sync_playwright() as p:
     voice = browser.new_context(permissions=["microphone"], reduced_motion="reduce")
     voice.add_init_script("""
         window.SpeechRecognition = class {
+            get phrases() { return [] }
+            set phrases(value) { throw new Error("phrases-not-supported") }
             start() { window.rec = this }
             stop() { this.onend() }
             abort() { this.onend() }
@@ -33,6 +35,8 @@ with sync_playwright() as p:
         v.locator("#voice-in").click()
         expect(v.locator("#voice-stage")).to_be_visible()
     listen()
+    expect(v.locator("#voice-bars i")).to_have_count(24)
+    v.screenshot(path=out/"mic.png")
     v.locator("#minimize").click()
     v.evaluate("say('add D0001')")
     expect(v.locator("#message")).to_have_value("")
@@ -192,10 +196,12 @@ with sync_playwright() as p:
             expect(page.locator("#profile-modal")).not_to_be_visible()
             ready()
             page.reload()
-            expect(page.locator(acct)).to_be_visible()
+            expect(page.locator("#demo")).to_be_visible()
             ready()
-            page.locator(acct).click()
-            page.locator("#logout").click()
+            page.locator("#demo").click()
+            expect(page.locator("#exit-demo")).to_be_visible()
+            ready()
+            page.locator("#exit-demo").click()
             expect(page.locator("#demo")).to_be_visible()
             page.emulate_media(reduced_motion="reduce")
             page.locator("#theme-toggle-welcome").click()
