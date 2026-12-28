@@ -1,7 +1,7 @@
 import { test, type TestContext } from 'node:test'
 import assert from 'node:assert/strict'
-import { start } from '../src/server.ts'
-import type { Cart, Order, Preview } from '../src/contracts.ts'
+import { start } from '../backend/server.ts'
+import type { Cart, Order, Preview } from '../backend/contracts.ts'
 
 type Proposal = {
   proposal_id: string, before: Cart['items'][number], after: Cart['items'][number],

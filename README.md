@@ -6,6 +6,18 @@ I built Twiggy to make ordering dinner feel like texting a friend. Pick a dish, 
 
 ![Twiggy landing page with sign-in and instant demo](evidence/welcome.png)
 
+## Project map
+
+| Folder | What to open |
+|---|---|
+| [frontend/](frontend/) | Start with [index.html](frontend/index.html) for the page and [app.js](frontend/app.js) for interactions. |
+| [backend/](backend/) | [server.ts](backend/server.ts) handles HTTP requests. [agent.ts](backend/agent.ts) coordinates Genie and [commerce.ts](backend/commerce.ts) checks orders. |
+| [database/](database/) | [dataset/](database/dataset/) holds the supplied files. [seed.ts](database/seed.ts) validates and loads them into local SQLite at `database/twiggy.db`. |
+| [scripts/](scripts/) and [tests/](tests/) | Run checks and inspect the evaluation logic. |
+| [docs/](docs/) and [evidence/](evidence/) | Read feature notes and inspect saved results. |
+
+Use the [quick interview script](walk.md) or the [full walkthrough](WALKTHROUGH.md) for a live demo.
+
 ## Try it
 
 Watch the intro or press **Skip intro**. Choose **Try instant demo** for a fresh vegetarian profile in Bengaluru with a ₹1,000 budget. No password needed. Open **Ask Genie** and send `add D0001`, then `make it two`. Check the new total and type `yes` to place a simulated order.
@@ -24,13 +36,13 @@ npm run seed
 npm start
 ```
 
-Open [localhost on port 3000](http://127.0.0.1:3000). The defaults work without API keys. To change the port or database path, copy [.env.example](.env.example) to `.env` and start with `node --env-file=.env src/server.ts` instead of `npm start`.
+Open [localhost on port 3000](http://127.0.0.1:3000). The defaults work without API keys. To change the port or database path, copy [.env.example](.env.example) to `.env` and start with `node --env-file=.env backend/server.ts` instead of `npm start`.
 
 ## How it works
 
-- **Frontend** — HTML, CSS and JavaScript in [public](public/). Canvas draws Genie and the animated ribbon.
-- **Backend** — [Express and TypeScript](src/server.ts) serve the app. SQLite stores the menu, profiles, carts and orders.
-- **Genie** — The [planner](src/planner.ts) interprets requests and the [agent](src/agent.ts) calls eight [MCP tools](CONTRACT.md). The server checks prices, diet, allergens and budget before checkout.
+- **Frontend** — HTML, CSS and JavaScript in [frontend](frontend/). Canvas draws Genie and the animated ribbon.
+- **Backend** — [Express and TypeScript](backend/server.ts) serve the app. SQLite stores the menu, profiles, carts and orders.
+- **Genie** — The [planner](backend/planner.ts) interprets requests and the [agent](backend/agent.ts) calls eight [MCP tools](CONTRACT.md). The server checks prices, diet, allergens and budget before checkout.
 
 ## Screenshots
 

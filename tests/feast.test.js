@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {splitBill, guestMatch, shortlist} from '../public/feast.js'
+import {splitBill, guestMatch, shortlist} from '../frontend/feast.js'
 
 test('split conserves every rupee and assigns at most one rupee of difference',()=>{
   for (let size=2;size<=10;size++) for (const total of [1,10,101,343,686,1999,2001,99999,100000]) {

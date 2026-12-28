@@ -1,9 +1,9 @@
 import { test, after } from 'node:test'
 import assert from 'node:assert/strict'
 import { DatabaseSync } from 'node:sqlite'
-import { seed } from '../src/seed.ts'
-import { commerce, initCommerce, listOrders, travelMinutes } from '../src/commerce.ts'
-import { outputs, type ToolName, type Profile } from '../src/contracts.ts'
+import { seed } from '../database/seed.ts'
+import { commerce, initCommerce, listOrders, travelMinutes } from '../backend/commerce.ts'
+import { outputs, type ToolName, type Profile } from '../backend/contracts.ts'
 
 const db = new DatabaseSync(':memory:')
 seed(db)

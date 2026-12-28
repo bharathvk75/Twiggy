@@ -3,7 +3,7 @@ import type { DatabaseSync, SQLOutputValue } from 'node:sqlite'
 import type { z } from 'zod'
 import { Failure, inputs, validate } from './contracts.ts'
 import type { Cart, Dish, Order, Profile, Restaurant, ToolName, ToolResult } from './contracts.ts'
-import { dishRow, restaurantRow } from './seed.ts'
+import { dishRow, restaurantRow } from '../database/seed.ts'
 
 type Row = Record<string, SQLOutputValue>
 type Store = z.infer<typeof restaurantRow>

@@ -1,10 +1,11 @@
+import { databasePath } from '../database/path.ts'
 import express, {type Request,type Response,type NextFunction} from 'express'
 import { DatabaseSync } from 'node:sqlite'
 import { createServer } from 'node:http'
 import { createHash, randomUUID } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import { z } from 'zod'
-import { seed } from './seed.ts'
+import { seed } from '../database/seed.ts'
 import * as auth from './auth.ts'
 import { Failure, inputs, outputs, validate, type ToolName, type ToolResult, type Reply } from './contracts.ts'
 import { initCommerce, commerce, listOrders, invalidatePreview } from './commerce.ts'
@@ -284,7 +285,7 @@ export function start(port=0,path=':memory:',host='127.0.0.1',origin?:string,tru
       } finally { await session.close() }
     } finally { busy.delete(user) }
   })
-  app.use(express.static(fileURLToPath(new URL('../public/',import.meta.url)),{
+  app.use(express.static(fileURLToPath(new URL('../frontend/',import.meta.url)),{
     dotfiles:'deny',
     setHeaders(res,path) {
       // Only self-hosted visual assets are reusable. Never cache user or API data.
@@ -325,7 +326,7 @@ if(import.meta.main){
   const trustProxy=rawTrust===undefined?undefined:rawTrust==='true'?true:rawTrust==='false'?false:/^\d+$/.test(rawTrust)?Number(rawTrust):rawTrust
   if(!['127.0.0.1','0.0.0.0'].includes(host)|| (host==='0.0.0.0'&&!origin?.startsWith('https://')) ||
       (origin&&new URL(origin).origin!==origin)) throw new Error('Check HOST and PUBLIC_ORIGIN. Public binding requires an HTTPS origin.')
-  const app=await start(Number(process.env.PORT??3000),process.env.DB_PATH??'twiggy.db',host,origin,trustProxy)
+  const app=await start(Number(process.env.PORT??3000),databasePath(),host,origin,trustProxy)
   console.log('Twiggy Genie ready at '+(origin||app.base))
   for(const sig of ['SIGTERM','SIGINT']) process.once(sig,()=>void app.close())
 }

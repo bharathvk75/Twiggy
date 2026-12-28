@@ -2,15 +2,25 @@
 
 The signed-in portal weights the project and walkthrough equally. Use this as a rehearsal guide. Open the relevant files and explain them in your own words. The project weights below are the rubric, not awarded points.
 
+## Where is the database?
+
+“The supplied menu lives in [database/dataset/](database/dataset/). [The seed script](database/seed.ts) checks the JSON against the CSV files and loads SQLite. The app stores accounts, carts and orders in the same local database, `database/twiggy.db`.”
+
+1. Open [restaurants.json](database/dataset/restaurants.json) and [dishes.json](database/dataset/dishes.json). Show how the first dish, D0001, refers to restaurant R001. [intents.json](database/dataset/intents.json) holds the 40 evaluation cases.
+2. Show the file path in the editor. SQLite is a binary file excluded from Git. On a fresh checkout, `npm run seed` creates it. Run `npm run db:check` to verify the path and counts. It also prints recent order details, so use a demo database when sharing your screen.
+3. Trace “add D0001” from [the UI](frontend/app.js) through [Express](backend/server.ts), [Genie](backend/agent.ts), [MCP](backend/mcp.ts) and [the cart logic](backend/commerce.ts).
+
+An explicit `DB_PATH` takes priority. Older checkouts with only a root-level `twiggy.db` keep using it. The Docker default is `/data/twiggy.db`.
+
 ## A 15–20 minute path
 
 The silent intro plays once per tab before the landing page. Watch it or choose **Skip intro**. **Meet Genie** explains the demo. After sign-in, the same rider opens **Ask Genie**. Use **Profile → Replay Genie intro** to watch it again. Reduced motion skips playback. Refresh or choose **Exit demo** to leave a guest session.
 
 |Time|Show|Explain|
 |---|---|---|
-|0–2 min · auth/data 10|Select Try instant demo. Rotate the featured menu and open Ask Genie at bottom right. Minimize it and open Profile, then src/auth.ts and src/seed.ts.|A random session maps to one user. The browser never chooses the cart owner. CSV mirrors and JSON IDs, counts and parents are checked. R001 has 25 dishes.|
-|2–4 min · commerce 15|Explore R001, add D0001, inspect the cart. Open src/commerce.ts.|₹343 comes from the catalog. Prep is 10 minutes and travel at the demo coordinates is 20 minutes. The simulator advances every 30 seconds. Cancellation closes once PREPARING begins.|
-|4–6 min · MCP 20|Run `npm run client` against the local server. Open src/mcp.ts and src/contracts.ts.|The external client and Genie use the same eight SDK tools and per-request bearer auth. The SDK returns structured output. Cart actions use real SQLite transactions.|
+|0–2 min · auth/data 10|Select Try instant demo. Rotate the featured menu and open Ask Genie at bottom right. Minimize it and open Profile, then backend/auth.ts and database/seed.ts.|A random session maps to one user. The browser never chooses the cart owner. CSV mirrors and JSON IDs, counts and parents are checked. R001 has 25 dishes.|
+|2–4 min · commerce 15|Explore R001, add D0001, inspect the cart. Open backend/commerce.ts.|₹343 comes from the catalog. Prep is 10 minutes and travel at the demo coordinates is 20 minutes. The simulator advances every 30 seconds. Cancellation closes once PREPARING begins.|
+|4–6 min · MCP 20|Run `npm run client` against the local server. Open backend/mcp.ts and backend/contracts.ts.|The external client and Genie use the same eight SDK tools and per-request bearer auth. The SDK returns structured output. Cart actions use real SQLite transactions.|
 |6–9 min · agent 20|In a new demo, say “something nice”, then “add D0001” and “make it two”. Expand the trace.|Ambiguity triggers one question. A unique selection triggers search, menu inspection, a versioned edit and a preview. A bare yes is accepted only after a valid preview. The planner reads user words and typed data, never instructions embedded in a description.|
 |9–12 min · guardrails 15|Say “no”. Try D0002 on a veg account. Use the high-value demo below. Open tests/race.test.ts.|The protected service validates again on placement. Describe the two competing clients and why only one can create an order.|
 |12–14 min · evals 10|Open evidence/evals.json and scripts/eval.ts. Find #5, #7 and #35.|Explain the difference between a safe refusal and a completed task. Report 35/40, five misses and zero measured constraint violations, plus the limitations of local timing.|

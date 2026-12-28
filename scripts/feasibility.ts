@@ -1,8 +1,8 @@
 // Independent diagnostic only. Never used to set the benchmark's pass flags.
 import assert from 'node:assert/strict'
-import { readDataset } from '../src/seed.ts'
-import { start } from '../src/server.ts'
-import type { Cart, Reply, Order } from '../src/contracts.ts'
+import { readDataset } from '../database/seed.ts'
+import { start } from '../backend/server.ts'
+import type { Cart, Reply, Order } from '../backend/contracts.ts'
 
 const { restaurants, dishes, intents } = readDataset()
 const app = await start()

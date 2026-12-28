@@ -7,9 +7,9 @@
     "node": ">=24.13.0"
   },
   "scripts": {
-    "start": "node src/server.ts",
-    "seed": "node src/seed.ts",
-    "lint": "eslint public scripts src tests",
+    "start": "node backend/server.ts",
+    "seed": "node database/seed.ts",
+    "lint": "eslint frontend backend database scripts tests",
     "typecheck": "tsc --noEmit",
     "test": "node --test tests/*.test.ts tests/*.test.js",
     "browser": "node scripts/browser.ts",

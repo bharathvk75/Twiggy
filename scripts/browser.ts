@@ -1,5 +1,5 @@
 import {spawn} from 'node:child_process'
-import {start} from '../src/server.ts'
+import {start} from '../backend/server.ts'
 
 const app=await start()
 try {

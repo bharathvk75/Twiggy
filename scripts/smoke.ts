@@ -1,7 +1,7 @@
 import {mkdtempSync} from 'node:fs'
 import {join} from 'node:path'
 import assert from 'node:assert/strict'
-import {start} from '../src/server.ts'
+import {start} from '../backend/server.ts'
 import {smoke} from './client.ts'
 
 // Use a dedicated path so the regular demo database is never modified.

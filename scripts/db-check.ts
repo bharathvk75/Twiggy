@@ -1,7 +1,8 @@
+import { databasePath } from '../database/path.ts'
 import { DatabaseSync } from 'node:sqlite'
 import { statSync } from 'node:fs'
 
-const dbPath = process.env.DB_PATH ?? 'twiggy.db'
+const dbPath = databasePath()
 const sizeBytes = statSync(dbPath).size
 const db = new DatabaseSync(dbPath, { readOnly: true })
 

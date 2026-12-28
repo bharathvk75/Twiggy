@@ -2,8 +2,8 @@ import {spawn} from 'node:child_process'
 import {existsSync,mkdirSync} from 'node:fs'
 import {resolve} from 'node:path'
 import assert from 'node:assert/strict'
-import {start} from '../src/server.ts'
-import {inputs} from '../src/contracts.ts'
+import {start} from '../backend/server.ts'
+import {inputs} from '../backend/contracts.ts'
 
 const cli='./.runtime/inspector/node_modules/@modelcontextprotocol/inspector/clients/cli/build/index.js'
 assert.ok(existsSync(cli),'Install the optional Inspector CLI as documented in README.md.')

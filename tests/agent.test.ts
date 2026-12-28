@@ -2,12 +2,12 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { DatabaseSync } from 'node:sqlite'
 import { after, test } from 'node:test'
-import { chat, resetChat } from '../src/agent.ts'
-import { parseProfile } from '../src/auth.ts'
-import { commerce, initCommerce, listOrders } from '../src/commerce.ts'
-import type { CallTool, Profile, ToolName } from '../src/contracts.ts'
-import { readLimits } from '../src/planner.ts'
-import { seed } from '../src/seed.ts'
+import { chat, resetChat } from '../backend/agent.ts'
+import { parseProfile } from '../backend/auth.ts'
+import { commerce, initCommerce, listOrders } from '../backend/commerce.ts'
+import type { CallTool, Profile, ToolName } from '../backend/contracts.ts'
+import { readLimits } from '../backend/planner.ts'
+import { seed } from '../database/seed.ts'
 
 const db = new DatabaseSync(':memory:')
 seed(db)

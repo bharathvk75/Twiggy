@@ -1,9 +1,9 @@
 import { test, type TestContext } from 'node:test'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
-import { start } from '../src/server.ts'
-import { connect } from '../src/client.ts'
-import type { ToolName, ToolResult } from '../src/contracts.ts'
+import { start } from '../backend/server.ts'
+import { connect } from '../backend/client.ts'
+import type { ToolName, ToolResult } from '../backend/contracts.ts'
 
 const profile = { city:'Bengaluru', diet:'veg', allergens:['peanut'], budget:3000 }
 const consent = (confirmation_id: string) => ({ confirmation_id, confirmed:true })

@@ -1,3 +1,4 @@
+import { databasePath } from './path.ts'
 import { readFileSync } from 'node:fs'
 import { DatabaseSync } from 'node:sqlite'
 import { z } from 'zod'
@@ -37,7 +38,7 @@ const intentRow = z.object({
 }).strict()
 
 function read(name: string) {
-  return readFileSync(new URL('../twiggy_genie_v1/' + name, import.meta.url), 'utf8')
+  return readFileSync(new URL('./dataset/' + name, import.meta.url), 'utf8')
 }
 
 // Check that the supplied single-line CSV mirrors the JSON, including quoted commas.
@@ -115,7 +116,7 @@ export function seed(db: DatabaseSync): void {
 }
 
 if (import.meta.main) {
-  const db = new DatabaseSync(process.env.DB_PATH ?? 'twiggy.db')
+  const db = new DatabaseSync(databasePath())
   try {
     seed(db)
     console.log('Validated JSON + CSV. Seed verified: 120 restaurants, 6 cities, 3000 dishes (25 each), 40 intents.')

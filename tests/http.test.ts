@@ -1,10 +1,10 @@
 import test,{after} from 'node:test'
 import assert from 'node:assert/strict'
 import {randomUUID} from 'node:crypto'
-import {start} from '../src/server.ts'
-import {connect} from '../src/client.ts'
+import {start} from '../backend/server.ts'
+import {connect} from '../backend/client.ts'
 import {smoke} from '../scripts/client.ts'
-import type {Reply} from '../src/contracts.ts'
+import type {Reply} from '../backend/contracts.ts'
 
 const app=await start()
 after(()=>app.close())

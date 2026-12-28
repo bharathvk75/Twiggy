@@ -4,5 +4,5 @@
     "strict":true,"erasableSyntaxOnly":true,"skipLibCheck":true,"noEmit":true,
     "verbatimModuleSyntax":true,"types":["node"]
   },
-  "include":["src/**/*.ts","scripts/**/*.ts","tests/**/*.ts"]
+  "include":["backend/**/*.ts","database/**/*.ts","scripts/**/*.ts","tests/**/*.ts"]
 }

@@ -1,7 +1,7 @@
 import {mkdirSync,writeFileSync} from 'node:fs'
-import {start} from '../src/server.ts'
-import {readDataset} from '../src/seed.ts'
-import {centres,type Cart,type Reply,type Order} from '../src/contracts.ts'
+import {start} from '../backend/server.ts'
+import {readDataset} from '../database/seed.ts'
+import {centres,type Cart,type Reply,type Order} from '../backend/contracts.ts'
 
 const {restaurants,dishes,intents}=readDataset()
 const app=await start()

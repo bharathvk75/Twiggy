@@ -1,6 +1,6 @@
-import {connect} from '../src/client.ts'
+import {connect} from '../backend/client.ts'
 import assert from 'node:assert/strict'
-import {inputs} from '../src/contracts.ts'
+import {inputs} from '../backend/contracts.ts'
 
 export async function smoke(base:string) {
   const response=await fetch(base+'/api/eval/token',{

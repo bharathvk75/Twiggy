@@ -3,7 +3,7 @@ import type {DatabaseSync} from 'node:sqlite'
 import {z} from 'zod'
 import {Failure,validate,type Cart,type Profile,type Dish} from './contracts.ts'
 import {menu,quote,editCart} from './commerce.ts'
-import {restaurantRow} from './seed.ts'
+import {restaurantRow} from '../database/seed.ts'
 import {compatible,readLimits,type Limits} from './planner.ts'
 
 const goals=z.strictObject({budget:z.int().min(1).max(100000).optional(),max_eta_minutes:z.int().min(1).max(1440).optional()})

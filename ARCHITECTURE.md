@@ -19,14 +19,14 @@ One Node.js process runs Express, the Genie planner and the MCP server. The brow
 
 ## Follow one order through the code
 
-1. [The browser](public/app.js) sends a message to [Express](src/server.ts). Speech goes through an editable transcript first. The browser never calculates a binding quote.
-2. [The agent](src/agent.ts) uses [the meal parser](src/planner.ts) to resolve the request and calls [the MCP server](src/mcp.ts). [Zod schemas](src/contracts.ts) define the eight tool inputs and outputs.
-3. [Commerce](src/commerce.ts) checks the account and cart revision, calculates the total and issues an expiring preview. An edit invalidates the old confirmation.
+1. [The browser](frontend/app.js) sends a message to [Express](backend/server.ts). Speech goes through an editable transcript first. The browser never calculates a binding quote.
+2. [The agent](backend/agent.ts) uses [the meal parser](backend/planner.ts) to resolve the request and calls [the MCP server](backend/mcp.ts). [Zod schemas](backend/contracts.ts) define the eight tool inputs and outputs.
+3. [Commerce](backend/commerce.ts) checks the account and cart revision, calculates the total and issues an expiring preview. An edit invalidates the old confirmation.
 4. When the diner confirms, the server rechecks the quote and stores the order. The browser follows order changes over a server-sent event stream.
 
-The browser uses native JavaScript modules, CSS and Canvas. [The intro](public/intro.js) and [rider](public/rider.js) share the same drawing code with the chat button. On the first visit the rider lands on Meet Genie, which opens the demo guide. An existing session goes to the signed-in menu. Starting a demo or signing in never triggers a second intro.
+The browser uses native JavaScript modules, CSS and Canvas. [The intro](frontend/intro.js) and [rider](frontend/rider.js) share the same drawing code with the chat button. On the first visit the rider lands on Meet Genie, which opens the demo guide. An existing session goes to the signed-in menu. Starting a demo or signing in never triggers a second intro.
 
-[Ribbon geometry](public/ribbon.js) maps the folded T onto the road and draws the light trails on either side of the rider. The film uses elapsed time, so a slower screen can skip frames without changing the timing. Minimizing chat cancels the initial cart refresh if it is still pending. That cancellation signal never reaches order or cart writes.
+[Ribbon geometry](frontend/ribbon.js) maps the folded T onto the road and draws the light trails on either side of the rider. The film uses elapsed time, so a slower screen can skip frames without changing the timing. Minimizing chat cancels the initial cart refresh if it is still pending. That cancellation signal never reaches order or cart writes.
 
 ## Storage on Render
 
