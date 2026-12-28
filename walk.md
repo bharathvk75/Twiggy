@@ -115,7 +115,35 @@ Open [tests/agent.test.ts](tests/agent.test.ts). Pick a test you can explain you
 
 “I used Codex to reorganize the project, update imports and run checks. One example I can explain is how the app handles an expired or changed cart.” Describe any other AI help you used and what you personally reviewed.
 
-## 5. Finish
+## 5. Security in 30 seconds
+
+**How do you prevent API key leaks and unauthorized orders?**
+
+“Genie's rule-based planner needs no model API key. The browser uses an HttpOnly session cookie, so page scripts can't read it. The server verifies who owns the cart, recalculates the price and checks the latest confirmation before placing an order.”
+
+### 18 checks to remember
+
+| Area | Checks | Where to look |
+|---|---|---|
+| Secrets | 1. Prevent API key leaks. 2. Redact sensitive output. 3. Keep secrets out of frontend code. | [.env.example](.env.example), [server.ts](backend/server.ts) |
+| Git and logs | 4. Scan commits and history for secrets. 5. Keep passwords and tokens out of logs. | [.gitignore](.gitignore), [audit.ts](backend/audit.ts), [scan notes](WALKTHROUGH.md) |
+| Access | 6. Limit permissions. 7. Authenticate on the server. 8. Check ownership. 9. Reject invalid or expired bearer tokens. | [auth.ts](backend/auth.ts), [server.ts](backend/server.ts) |
+| Data | 10. Validate inputs. 11. Use parameterized SQL queries to prevent injection. | [contracts.ts](backend/contracts.ts), [commerce.ts](backend/commerce.ts) |
+| Browser and API | 12. Restrict cross-origin requests (CORS). 13. Set HTTP security headers. 14. Keep internal details out of errors. | [server.ts](backend/server.ts) |
+| Reliability | 15. Set timeouts. 16. Rate-limit requests. | [client.ts](backend/client.ts), [server.ts](backend/server.ts) |
+| Verification | 17. Check dependencies with `npm audit`. 18. Run defensive tests locally and document remaining risks. | [HTTP tests](tests/http.test.ts), [testing notes](docs/testing.md) |
+
+**AI and order safeguards**
+
+- [Genie](backend/agent.ts) treats menu descriptions and tool results as data. If a tool fails, Genie must never invent a successful order.
+- [Checkout](backend/commerce.ts) rechecks availability, price, diet, recorded allergens and budget. A cart edit invalidates the preview. Above ₹2,000, the user must confirm twice.
+- [The concurrency test](tests/race.test.ts) checks that two clients can't reuse one confirmation to place duplicate orders.
+
+**Testing recap** — Unit, integration, MCP contract and browser tests cover the main flows. Smoke tests check restart and persistence. Lint, type checking and the 40-case evaluation cover code quality and ordering behavior.
+
+**Full forms** — API = Application Programming Interface · MCP = Model Context Protocol · SQL = Structured Query Language · HTTP = Hypertext Transfer Protocol · CORS = Cross-Origin Resource Sharing · LLM = Large Language Model.
+
+## 6. Finish
 
 “The main thing I wanted to show is that you can change your mind in chat, see the updated price and decide whether to order. I can trace that all the way from the message to the database.”
 
