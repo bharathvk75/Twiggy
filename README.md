@@ -16,7 +16,7 @@ I built Twiggy to make ordering dinner feel like texting a friend. Pick a dish, 
 | [scripts/](scripts/) and [tests/](tests/) | Run checks and inspect the evaluation logic. |
 | [docs/](docs/) and [evidence/](evidence/) | Read feature notes and inspect saved results. |
 
-Use the [quick interview script](walk.md) or the [full walkthrough](WALKTHROUGH.md) for a live demo.
+See the [project structure and security checklist](walk.md) or the [full walkthrough](WALKTHROUGH.md).
 
 ## Try it
 
